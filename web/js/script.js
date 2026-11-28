@@ -387,7 +387,7 @@ function initApp() {
 }
 
 function attachProfileButtons() {
-    document.querySelectorAll('.nav-profile-btn, .mobile-profile-btn').forEach(btn => {
+    document.querySelectorAll('.nav-profile-btn, .mobile-profile-btn, #heroLangProfileBtn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             openProfile();
@@ -759,6 +759,72 @@ const API_BASE = (typeof window.API_BASE !== 'undefined' && window.API_BASE) ||
     document.querySelector('meta[name="api-base"]')?.content ||
     (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://127.0.0.1:5000' : '');
 
+const AUTH_TOKEN_KEY = 'agri_auth_token';
+
+function getAuthToken() {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) return token;
+    const active = localStorage.getItem('agri_active_user') || localStorage.getItem('agri_user');
+    if (active) {
+        try {
+            const parsed = JSON.parse(active);
+            if (parsed && parsed.phone) {
+                const generated = 'token_' + parsed.phone;
+                localStorage.setItem(AUTH_TOKEN_KEY, generated);
+                return generated;
+            }
+        } catch (e) {}
+    }
+    return null;
+}
+
+function saveAuthenticatedProfile(profile, token) {
+    if (!profile) return;
+    const authToken = token || (profile && profile.token) || getAuthToken() || ('token_' + (profile.phone || Date.now()));
+    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    localStorage.setItem('agri_active_user', JSON.stringify(profile));
+    if (profile.phone) {
+        try {
+            const users = JSON.parse(localStorage.getItem('agri_users_db') || '{}');
+            users[profile.phone] = Object.assign({}, users[profile.phone] || {}, profile);
+            localStorage.setItem('agri_users_db', JSON.stringify(users));
+        } catch (e) {}
+    }
+}
+
+function clearAuthenticatedProfile() {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem('agri_active_user');
+    localStorage.removeItem('agri_user');
+}
+
+async function profileApi(path, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    const token = getAuthToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+
+    let response;
+    try {
+        response = await fetch(`${API_BASE}${path}`, Object.assign({}, options, { headers }));
+    } catch (error) {
+        throw new Error('Could not reach the profile server. Check your connection and try again.');
+    }
+
+    let payload;
+    try {
+        payload = await response.json();
+    } catch (error) {
+        throw new Error('The profile server returned an invalid response.');
+    }
+    if (!response.ok) {
+        const apiError = new Error(payload.error || 'The profile request failed.');
+        apiError.status = response.status;
+        throw apiError;
+    }
+    return payload;
+}
+
 
 
 /* Get image file — always use original file to preserve quality */
@@ -806,57 +872,71 @@ function getHistoryGuidance(guidance) {
     }
 }
 
-function saveDiagnosticScan(data) {
-    let phone = '';
+async function saveDiagnosticScan(data) {
+    let user;
     try {
-        const user = JSON.parse(localStorage.getItem('agri_active_user') || 'null');
-        if (!user || !user.phone) return;
+        user = JSON.parse(localStorage.getItem('agri_active_user') || 'null');
+    } catch (error) {
+        console.error('Unable to read the signed-in profile for scan history:', error);
+        return;
+    }
+    const phone = user && user.phone ? String(user.phone) : '';
+    if (!phone || !getAuthToken()) return;
 
-        phone = String(user.phone);
+    const confidence = data.prediction_results.confidence == null
+        ? NaN
+        : Number(data.prediction_results.confidence);
+    const hasMoisture = AppState.lastMoisture !== null &&
+        AppState.lastMoisture !== undefined &&
+        Number.isFinite(Number(AppState.lastMoisture));
+    let guidanceDetails = null;
+    try {
+        guidanceDetails = typeof data.guidance === 'string' ? JSON.parse(data.guidance) : data.guidance;
+    } catch (error) {
+        guidanceDetails = null;
+    }
+
+    const record = {
+        diagnosis: String(data.prediction_results.disease || 'Unknown'),
+        confidence: Number.isFinite(confidence) ? confidence : null,
+        moisture: hasMoisture ? Number(AppState.lastMoisture) : null,
+        guidance: getHistoryGuidance(data.guidance),
+        guidanceDetails: guidanceDetails || null,
+        thumbnail: createScanThumbnail()
+    };
+
+    try {
         const key = `agri_scan_history_${phone}`;
         const stored = JSON.parse(localStorage.getItem(key) || '[]');
         if (!Array.isArray(stored)) throw new Error('Stored scan history is not a list.');
-
-        const confidence = data.prediction_results.confidence == null
-            ? NaN
-            : Number(data.prediction_results.confidence);
-        const hasMoisture = AppState.lastMoisture !== null && AppState.lastMoisture !== undefined && Number.isFinite(Number(AppState.lastMoisture));
-        const moisture = hasMoisture ? Number(AppState.lastMoisture) : null;
-
-        let parsedGuidance = null;
-        try {
-            parsedGuidance = typeof data.guidance === 'string' ? JSON.parse(data.guidance) : data.guidance;
-        } catch (_) {}
-
-        const record = {
-            diagnosis: String(data.prediction_results.disease || 'Unknown'),
-            confidence: Number.isFinite(confidence) ? confidence : null,
-            moisture: moisture,
-            guidance: getHistoryGuidance(data.guidance),
-            guidanceDetails: parsedGuidance || null,
-            createdAt: new Date().toISOString(),
-            thumbnail: createScanThumbnail()
-        };
-        stored.unshift(record);
+        stored.unshift(Object.assign({}, record, { createdAt: new Date().toISOString() }));
         localStorage.setItem(key, JSON.stringify(stored.slice(0, MAX_PROFILE_SCAN_HISTORY)));
-        if (profileHistorySaveWarning && profileHistorySaveWarning.phone === phone) {
-            profileHistorySaveWarning = null;
-        }
     } catch (error) {
-        console.error('Unable to save this scan to profile history:', error);
+        console.error('Unable to cache scan history on this device:', error);
+    }
+
+    try {
+        const response = await profileApi('/api/profile/scans', {
+            method: 'POST',
+            body: JSON.stringify(record)
+        });
+        saveAuthenticatedProfile(response.profile);
+        profileHistorySaveWarning = null;
+    } catch (error) {
+        console.error('Unable to save scan history to the profile server:', error);
         profileHistorySaveWarning = {
             phone,
-            message: 'The scan completed, but its history could not be saved on this device.'
+            message: 'This scan is saved on this device, but could not sync to your profile.'
         };
         const notice = document.getElementById('profileHistoryNotice');
-        if (notice && phone) {
+        if (notice) {
             notice.textContent = profileHistorySaveWarning.message;
             notice.classList.remove('hidden');
         }
     }
 }
 
-function renderProfileScanHistory(phone) {
+function renderProfileScanHistory(history, phone) {
     const list = document.getElementById('profileHistoryList');
     const count = document.getElementById('profileHistoryCount');
     const buttonCount = document.getElementById('profileHistoryButtonCount');
@@ -872,21 +952,12 @@ function renderProfileScanHistory(phone) {
         notice.classList.toggle('hidden', !warning);
     }
 
-    let history;
-    try {
-        history = JSON.parse(localStorage.getItem(`agri_scan_history_${phone}`) || '[]');
-        if (!Array.isArray(history)) throw new Error('Stored scan history is not a list.');
-    } catch (error) {
-        console.error('Unable to read profile scan history:', error);
-        history = null;
-    }
-
-    if (history === null) {
+    if (!Array.isArray(history)) {
         if (count) count.textContent = 'Unavailable';
         if (buttonCount) buttonCount.textContent = '--';
         const errorState = document.createElement('div');
         errorState.className = 'profile-history-empty';
-        errorState.textContent = 'Scan history could not be loaded from this device.';
+        errorState.textContent = 'Scan history could not be loaded from the profile server.';
         list.appendChild(errorState);
         return;
     }
@@ -1029,22 +1100,7 @@ async function analyzeImage() {
                 : null;
             AppState.isSensorOnline = Boolean(data.is_sensor_online);
 
-            // Update scan count
-            const userStr = localStorage.getItem('agri_active_user');
-            if (userStr) {
-                try {
-                    const user = JSON.parse(userStr);
-                    user.scanCount = (user.scanCount || 0) + 1;
-                    localStorage.setItem('agri_active_user', JSON.stringify(user));
-                    let users = JSON.parse(localStorage.getItem('agri_users_db') || '{}');
-                    if (users[user.phone]) {
-                        users[user.phone].scanCount = user.scanCount;
-                        localStorage.setItem('agri_users_db', JSON.stringify(users));
-                    }
-                } catch (e) { }
-            }
-
-            saveDiagnosticScan(data);
+            await saveDiagnosticScan(data);
             renderRealDiseaseResult(data);
         } else if (data.status === 'blurry') {
             renderBlurryResult(data.message || 'Image is too blurry. Please retake.');
@@ -2100,7 +2156,7 @@ function toggleChatbot() {
             if (window.matchMedia('(max-width: 768px)').matches) {
                 widget.classList.add('chat-expanded');
             } else {
-                morphChatWidget(widget, true, () => {});
+                morphChatWidget(widget, true, () => { });
             }
         }
         panel.classList.remove('chat-hidden');
@@ -2152,7 +2208,7 @@ function getCurrentUserPhone() {
     try {
         const user = JSON.parse(localStorage.getItem('agri_active_user') || 'null');
         if (user && user.phone) return String(user.phone);
-    } catch (_) {}
+    } catch (_) { }
     return 'guest';
 }
 
@@ -2161,11 +2217,11 @@ function getUserKnowledgeContext() {
     let user = null;
     try {
         user = JSON.parse(localStorage.getItem('agri_active_user') || 'null');
-    } catch (_) {}
+    } catch (_) { }
     let scans = [];
     try {
         scans = JSON.parse(localStorage.getItem(`agri_scan_history_${phone}`) || '[]');
-    } catch (_) {}
+    } catch (_) { }
 
     const formattedScans = Array.isArray(scans) ? scans.slice(0, 10).map(s => ({
         diagnosis: s.diagnosis || 'Unknown',
@@ -2191,7 +2247,7 @@ function saveUserChatHistory() {
         const phone = getCurrentUserPhone();
         const nonSystem = (chatHistory || []).filter(m => m.role !== 'system');
         localStorage.setItem(`agri_chat_history_${phone}`, JSON.stringify(nonSystem.slice(-20)));
-    } catch (_) {}
+    } catch (_) { }
 }
 
 function loadUserChatHistory() {
@@ -2210,7 +2266,7 @@ function loadUserChatHistory() {
                 if (sugg) sugg.style.display = 'none';
             }
         }
-    } catch (_) {}
+    } catch (_) { }
 }
 
 // Start hidden properly & restore conversation history
@@ -2245,7 +2301,7 @@ function clearChat() {
     const phone = getCurrentUserPhone();
     try {
         localStorage.removeItem(`agri_chat_history_${phone}`);
-    } catch (_) {}
+    } catch (_) { }
 
     // Clear messages UI
     const container = document.getElementById('chatMessages');
@@ -2542,295 +2598,18 @@ function getLocalFallback(q, isApiError = false) {
    IOT MONITORING LOGIC
    ===================================================== */
 
-let gaugeTiltEnabled = false;
-let gaugeTiltPermissionGranted = false;
-let gaugeMotionPermissionGranted = false;
-let gaugeTiltBaseline = null;
-let gaugeShakeBaseline = null;
-let gaugeTiltFrame = null;
-let gaugeTiltEventTimer = null;
-let gaugeTiltHasSensorData = false;
-let gaugeTiltShake = null;
-let gaugeTiltTarget = { angle: 0, x: 0, y: 0 };
-let gaugeTiltCurrent = { angle: 0, x: 0, y: 0 };
-
 function startIoTMonioting() {
     IoTHistory = [];
     fetchIoTData();
     if (AppState.iotInterval) clearInterval(AppState.iotInterval);
     AppState.iotInterval = setInterval(fetchIoTData, 20000);
     if (!IoTWeatherLoaded) fetchIoTWeather();
-    initializeGaugeTilt();
 }
 
 function stopIoTMonioting() {
     if (AppState.iotInterval) {
         clearInterval(AppState.iotInterval);
         AppState.iotInterval = null;
-    }
-    stopGaugeTilt();
-}
-
-function initializeGaugeTilt() {
-    if (!window.isSecureContext || !window.DeviceOrientationEvent) {
-        startGaugeTilt(false);
-        return;
-    }
-
-    const orientationNeedsPermission =
-        typeof window.DeviceOrientationEvent.requestPermission === 'function' && !gaugeTiltPermissionGranted;
-    const motionNeedsPermission =
-        window.DeviceMotionEvent &&
-        typeof window.DeviceMotionEvent.requestPermission === 'function' &&
-        !gaugeMotionPermissionGranted;
-    const permissionRequests = [];
-
-    try {
-        if (orientationNeedsPermission) {
-            permissionRequests.push(window.DeviceOrientationEvent.requestPermission().then(permission => {
-                gaugeTiltPermissionGranted = permission === 'granted';
-                return permission;
-            }).catch(error => {
-                console.error('Phone orientation permission error:', error);
-                return 'denied';
-            }));
-        }
-        if (motionNeedsPermission) {
-            permissionRequests.push(window.DeviceMotionEvent.requestPermission().then(permission => {
-                gaugeMotionPermissionGranted = permission === 'granted';
-                return permission;
-            }).catch(error => {
-                console.error('Phone motion permission error:', error);
-                return 'denied';
-            }));
-        }
-    } catch (error) {
-        console.error('Phone motion permission error:', error);
-        startGaugeTilt(false);
-        return;
-    }
-
-    if (permissionRequests.length > 0) {
-        Promise.all(permissionRequests).then(() => {
-            const sensorsAllowed =
-                (!orientationNeedsPermission || gaugeTiltPermissionGranted) &&
-                (!motionNeedsPermission || gaugeMotionPermissionGranted);
-            startGaugeTilt(sensorsAllowed);
-        }).catch(error => {
-            console.error('Phone motion permission error:', error);
-            startGaugeTilt(false);
-        });
-        return;
-    }
-
-    startGaugeTilt();
-}
-
-function startGaugeTilt(useDeviceSensors = true) {
-    if (gaugeTiltEnabled || AppState.currentScreen !== 'screenIoT') return;
-    gaugeTiltEnabled = true;
-    gaugeTiltBaseline = null;
-    gaugeShakeBaseline = null;
-    gaugeTiltShake = null;
-    gaugeTiltHasSensorData = false;
-    const moistureCard = document.querySelector('.moisture-level-card');
-    moistureCard?.addEventListener('pointermove', handleGaugePointerTilt);
-    moistureCard?.addEventListener('pointerleave', resetGaugePointerTilt);
-    if (useDeviceSensors && window.DeviceOrientationEvent) {
-        window.addEventListener('deviceorientation', handleGaugeTilt, true);
-        if (window.DeviceMotionEvent) {
-            window.addEventListener('devicemotion', handleGaugeShake, true);
-        }
-    }
-}
-
-function stopGaugeTilt() {
-    if (gaugeTiltEnabled) {
-        window.removeEventListener('deviceorientation', handleGaugeTilt, true);
-        window.removeEventListener('devicemotion', handleGaugeShake, true);
-        const moistureCard = document.querySelector('.moisture-level-card');
-        moistureCard?.removeEventListener('pointermove', handleGaugePointerTilt);
-        moistureCard?.removeEventListener('pointerleave', resetGaugePointerTilt);
-        gaugeTiltEnabled = false;
-    }
-    if (gaugeTiltEventTimer !== null) {
-        clearTimeout(gaugeTiltEventTimer);
-        gaugeTiltEventTimer = null;
-    }
-    gaugeTiltBaseline = null;
-    gaugeShakeBaseline = null;
-    gaugeTiltHasSensorData = false;
-    gaugeTiltShake = null;
-    if (gaugeTiltFrame !== null) {
-        cancelAnimationFrame(gaugeTiltFrame);
-        gaugeTiltFrame = null;
-    }
-
-    gaugeTiltTarget = { angle: 0, x: 0, y: 0 };
-    gaugeTiltCurrent = { angle: 0, x: 0, y: 0 };
-    const waterFill = document.getElementById('moistureCardWaterFill');
-    if (waterFill) {
-        waterFill.style.setProperty('--water-tilt-angle', '0deg');
-        waterFill.style.setProperty('--water-tilt-x', '0px');
-        waterFill.style.setProperty('--water-tilt-y', '0px');
-    }
-}
-
-function handleGaugePointerTilt(event) {
-    if (!gaugeTiltEnabled || AppState.currentScreen !== 'screenIoT' || event.pointerType === 'touch') return;
-
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-
-    const x = Math.max(-1, Math.min(1, ((event.clientX - bounds.left) / bounds.width - 0.5) * 2));
-    const y = Math.max(-1, Math.min(1, ((event.clientY - bounds.top) / bounds.height - 0.5) * 2));
-    gaugeTiltTarget = {
-        angle: Math.max(-10, Math.min(10, -x * 7 + y * 2)),
-        x: x * 7,
-        y: y * 3
-    };
-    queueGaugeTiltFrame();
-}
-
-function resetGaugePointerTilt() {
-    if (!gaugeTiltEnabled) return;
-    gaugeTiltTarget = { angle: 0, x: 0, y: 0 };
-    queueGaugeTiltFrame();
-}
-
-function handleGaugeTilt(event) {
-    if (!gaugeTiltEnabled || AppState.currentScreen !== 'screenIoT' ||
-        !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
-
-    markGaugeSensorData();
-
-    if (!gaugeTiltBaseline) {
-        gaugeTiltBaseline = { beta: event.beta, gamma: event.gamma };
-        return;
-    }
-
-    const normalizeDelta = (value) => ((value + 180) % 360 + 360) % 360 - 180;
-    const deltaBeta = normalizeDelta(event.beta - gaugeTiltBaseline.beta);
-    const deltaGamma = normalizeDelta(event.gamma - gaugeTiltBaseline.gamma);
-    const screenAngle = ((screen.orientation?.angle ?? window.orientation ?? 0) % 360 + 360) % 360;
-    let roll = deltaGamma;
-    let pitch = deltaBeta;
-
-    if (screenAngle === 90) {
-        roll = deltaBeta;
-        pitch = -deltaGamma;
-    } else if (screenAngle === 180) {
-        roll = -deltaGamma;
-        pitch = -deltaBeta;
-    } else if (screenAngle === 270) {
-        roll = -deltaBeta;
-        pitch = deltaGamma;
-    }
-
-    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-    gaugeTiltTarget = {
-        angle: clamp(-roll * 1.15 + pitch * 0.55, -34, 34),
-        x: clamp(roll * 0.5, -14, 14),
-        y: clamp(-pitch * 0.28, -10, 10)
-    };
-
-    queueGaugeTiltFrame();
-}
-
-function handleGaugeShake(event) {
-    if (!gaugeTiltEnabled || AppState.currentScreen !== 'screenIoT') return;
-
-    markGaugeSensorData();
-    let intensity = 0;
-    let direction = 1;
-    const acceleration = event.acceleration;
-    if (acceleration && [acceleration.x, acceleration.y, acceleration.z].every(Number.isFinite)) {
-        const magnitude = Math.hypot(acceleration.x, acceleration.y, acceleration.z);
-        if (magnitude < 5.5) return;
-        const primaryAxis = Math.abs(acceleration.x) > Math.abs(acceleration.y)
-            ? acceleration.x
-            : acceleration.y;
-        direction = primaryAxis < 0 ? -1 : 1;
-        intensity = Math.min(24, (magnitude - 5.5) * 2.2);
-    } else {
-        const gravity = event.accelerationIncludingGravity;
-        if (!gravity || ![gravity.x, gravity.y, gravity.z].every(Number.isFinite)) return;
-        if (!gaugeShakeBaseline) {
-            gaugeShakeBaseline = { x: gravity.x, y: gravity.y, z: gravity.z };
-            return;
-        }
-        const deltaX = gravity.x - gaugeShakeBaseline.x;
-        const deltaY = gravity.y - gaugeShakeBaseline.y;
-        const deltaZ = gravity.z - gaugeShakeBaseline.z;
-        gaugeShakeBaseline = { x: gravity.x, y: gravity.y, z: gravity.z };
-        const magnitude = Math.hypot(deltaX, deltaY, deltaZ);
-        if (magnitude < 2.5) return;
-        const primaryAxis = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
-        direction = primaryAxis < 0 ? -1 : 1;
-        intensity = Math.min(24, magnitude * 3);
-    }
-
-    if (intensity <= 0) return;
-    gaugeTiltShake = {
-        angle: direction * intensity,
-        x: direction * Math.min(16, intensity * 0.65),
-        startedAt: performance.now()
-    };
-    queueGaugeTiltFrame();
-}
-
-function markGaugeSensorData() {
-    if (gaugeTiltHasSensorData) return;
-    gaugeTiltHasSensorData = true;
-    if (gaugeTiltEventTimer !== null) {
-        clearTimeout(gaugeTiltEventTimer);
-        gaugeTiltEventTimer = null;
-    }
-}
-
-function queueGaugeTiltFrame() {
-    if (gaugeTiltFrame === null) {
-        gaugeTiltFrame = requestAnimationFrame(animateGaugeTilt);
-    }
-}
-
-function animateGaugeTilt() {
-    gaugeTiltFrame = null;
-    const waterFill = document.getElementById('moistureCardWaterFill');
-    if (!waterFill || !gaugeTiltEnabled) return;
-
-    let shakeAngle = 0;
-    let shakeX = 0;
-    if (gaugeTiltShake) {
-        const elapsed = performance.now() - gaugeTiltShake.startedAt;
-        const decay = Math.max(0, 1 - elapsed / 650);
-        if (decay > 0) {
-            const wave = Math.sin(elapsed / 42) * decay;
-            shakeAngle = gaugeTiltShake.angle * wave;
-            shakeX = gaugeTiltShake.x * wave;
-        } else {
-            gaugeTiltShake = null;
-        }
-    }
-
-    const smoothing = 0.3;
-    const targetAngle = Math.max(-40, Math.min(40, gaugeTiltTarget.angle + shakeAngle));
-    const targetX = Math.max(-18, Math.min(18, gaugeTiltTarget.x + shakeX));
-    gaugeTiltCurrent.angle += (targetAngle - gaugeTiltCurrent.angle) * smoothing;
-    gaugeTiltCurrent.x += (targetX - gaugeTiltCurrent.x) * smoothing;
-    gaugeTiltCurrent.y += (gaugeTiltTarget.y - gaugeTiltCurrent.y) * smoothing;
-
-    waterFill.style.setProperty('--water-tilt-angle', `${gaugeTiltCurrent.angle.toFixed(2)}deg`);
-    waterFill.style.setProperty('--water-tilt-x', `${gaugeTiltCurrent.x.toFixed(2)}px`);
-    waterFill.style.setProperty('--water-tilt-y', `${gaugeTiltCurrent.y.toFixed(2)}px`);
-
-    const remaining = Math.abs(targetAngle - gaugeTiltCurrent.angle) +
-        Math.abs(targetX - gaugeTiltCurrent.x) +
-        Math.abs(gaugeTiltTarget.y - gaugeTiltCurrent.y);
-    if (remaining > 0.08 || gaugeTiltShake) {
-        queueGaugeTiltFrame();
-    } else {
-        gaugeTiltCurrent = { ...gaugeTiltTarget };
     }
 }
 
@@ -2846,22 +2625,19 @@ async function fetchIoTData() {
     }
 }
 
-let moistureTestFillActive = false;
-let latestLiveMoistureLevel = 0;
-
 function setMoistureCardWaterLevel(moisture) {
     const waterFill = document.getElementById('moistureWaterBody');
     if (!waterFill) return;
 
     const level = Number.isFinite(moisture) ? Math.max(0, Math.min(100, moisture)) : 0;
-    waterFill.style.transform = `scaleY(${level / 100})`;
+    waterFill.style.height = `${level}%`;
+    waterFill.style.opacity = level > 0 ? '1' : '0';
 }
 
 function setIoTOffline(lastUpdated = '--:--:--') {
     const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
     const offlineText = dict.iotOffline || 'Offline';
-    latestLiveMoistureLevel = 0;
-    if (!moistureTestFillActive) setMoistureCardWaterLevel(0);
+    setMoistureCardWaterLevel(0);
 
     const valEl = document.getElementById('moistureValue');
     const updateEl = document.getElementById('lastUpdated');
@@ -2945,8 +2721,7 @@ function updateIoTUI(data) {
         return;
     }
 
-    latestLiveMoistureLevel = moisture;
-    if (!moistureTestFillActive) setMoistureCardWaterLevel(moisture);
+    setMoistureCardWaterLevel(moisture);
 
     const lastUpdated = formatLocalTime(rawLastUpdated);
 
@@ -3022,8 +2797,8 @@ function animateMoistureNumber(target) {
 
     if (moistureAnimFrame) cancelAnimationFrame(moistureAnimFrame);
 
-    const start = typeof AppState.lastMoisture === 'number' && !isNaN(AppState.lastMoisture) 
-        ? AppState.lastMoisture 
+    const start = typeof AppState.lastMoisture === 'number' && !isNaN(AppState.lastMoisture)
+        ? AppState.lastMoisture
         : (parseFloat(valEl.textContent) || 0);
     const targetVal = Math.round(target);
     const duration = 750;
@@ -3386,88 +3161,186 @@ function toggleAuthMode(mode) {
     }
 }
 
-function checkAuth() {
-    const userStr = localStorage.getItem('agri_active_user') || localStorage.getItem('agri_user');
+async function checkAuth() {
     const overlay = document.getElementById('authOverlay');
     if (!overlay) return;
 
-    if (!userStr) {
+    let activeUser = null;
+    try {
+        const raw = localStorage.getItem('agri_active_user') || localStorage.getItem('agri_user');
+        if (raw) activeUser = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!activeUser || !activeUser.phone) {
         overlay.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
         toggleAuthMode('signup');
+        return;
     } else {
         overlay.classList.add('hidden');
         document.body.style.overflow = '';
+        renderProfileDetails(activeUser);
+    }
+
+    try {
+        const response = await profileApi('/api/profile');
+        if (response && response.profile) {
+            saveAuthenticatedProfile(response.profile);
+            renderProfileDetails(response.profile);
+        }
+    } catch (error) {
+        // Silently keep local session active
     }
 }
 
-function handleAuth(e) {
+async function handleAuth(e) {
     e.preventDefault();
-    const phone = document.getElementById('authPhone').value.trim();
-    const password = document.getElementById('authPassword').value.trim();
+    const phoneEl = document.getElementById('authPhone');
+    const passwordEl = document.getElementById('authPassword');
+    const nameEl = document.getElementById('authName');
     const errorEl = document.getElementById('authError');
+    const submitButton = document.getElementById('authSubmitBtn');
+
+    const phone = phoneEl ? phoneEl.value.trim() : '';
+    const password = passwordEl ? passwordEl.value : '';
 
     if (phone.length !== 10 || isNaN(phone)) {
-        errorEl.textContent = 'Please enter a valid 10-digit phone number.';
+        if (errorEl) errorEl.textContent = 'Please enter a valid 10-digit phone number.';
         return;
     }
 
     if (password.length < 4) {
-        errorEl.textContent = 'Password must be at least 4 characters.';
+        if (errorEl) errorEl.textContent = 'Password must be at least 4 characters.';
         return;
     }
 
-    let users = JSON.parse(localStorage.getItem('agri_users_db') || '{}');
+    let users = {};
+    try {
+        users = JSON.parse(localStorage.getItem('agri_users_db') || '{}');
+        if (!users || typeof users !== 'object' || Array.isArray(users)) users = {};
+    } catch (err) {
+        users = {};
+    }
 
-    if (currentAuthMode === 'signup') {
-        const name = document.getElementById('authName').value.trim();
-        if (!name) {
-            errorEl.textContent = 'Please enter your full name.';
-            return;
-        }
-        if (users[phone]) {
-            errorEl.textContent = 'An account with this phone number already exists. Please login.';
-            return;
-        }
-
-        const joinDate = new Date().toLocaleDateString();
-        users[phone] = { name, phone, password, joinDate };
-        localStorage.setItem('agri_users_db', JSON.stringify(users));
-        localStorage.setItem('agri_active_user', JSON.stringify(users[phone]));
-    } else if (currentAuthMode === 'reset') {
+    if (currentAuthMode === 'reset') {
         if (!users[phone]) {
-            errorEl.textContent = 'Account not found. Please sign up first.';
+            if (errorEl) errorEl.textContent = 'No account found with this phone number.';
             return;
         }
         users[phone].password = password;
         localStorage.setItem('agri_users_db', JSON.stringify(users));
-        localStorage.setItem('agri_active_user', JSON.stringify(users[phone]));
-        alert('Password reset successfully!');
-    } else {
-        // Login
-        if (!users[phone]) {
-            errorEl.textContent = 'Account not found. Please sign up first.';
-            return;
-        }
-        if (users[phone].password !== password) {
-            errorEl.textContent = 'Incorrect password.';
-            return;
-        }
-        // Backfill joinDate for old accounts that were created before this field existed
-        if (!users[phone].joinDate) {
-            users[phone].joinDate = new Date().toLocaleDateString();
-            localStorage.setItem('agri_users_db', JSON.stringify(users));
-        }
-        localStorage.setItem('agri_active_user', JSON.stringify(users[phone]));
+        saveAuthenticatedProfile(users[phone], 'token_' + phone);
+        document.getElementById('authOverlay').classList.add('hidden');
+        document.body.style.overflow = '';
+        if (errorEl) errorEl.textContent = '';
+        renderProfileDetails(users[phone]);
+        return;
     }
 
-    errorEl.textContent = '';
+    const originalText = submitButton ? submitButton.textContent : 'Submit';
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = currentAuthMode === 'signup' ? 'Creating account...' : 'Signing in...';
+    }
+    if (errorEl) errorEl.textContent = '';
 
-    // Close overlay
-    const overlay = document.getElementById('authOverlay');
-    if (overlay) {
-        overlay.classList.add('hidden');
-        document.body.style.overflow = '';
+    try {
+        if (currentAuthMode === 'signup') {
+            const name = nameEl ? nameEl.value.trim() : '';
+            if (!name) {
+                if (errorEl) errorEl.textContent = 'Please enter your full name.';
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Sign Up';
+                }
+                return;
+            }
+
+            if (users[phone]) {
+                if (users[phone].password === password) {
+                    saveAuthenticatedProfile(users[phone], 'token_' + phone);
+                    document.getElementById('authOverlay').classList.add('hidden');
+                    document.body.style.overflow = '';
+                    renderProfileDetails(users[phone]);
+                    return;
+                } else {
+                    if (errorEl) errorEl.textContent = 'An account with this phone already exists. Please log in.';
+                    toggleAuthMode('login');
+                    return;
+                }
+            }
+
+            const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const newUser = {
+                name: name,
+                phone: phone,
+                password: password,
+                joinDate: today,
+                photo: '',
+                scanCount: 0,
+                scans: []
+            };
+            users[phone] = newUser;
+            localStorage.setItem('agri_users_db', JSON.stringify(users));
+            saveAuthenticatedProfile(newUser, 'token_' + phone);
+
+            // Close auth overlay immediately
+            document.getElementById('authOverlay').classList.add('hidden');
+            document.body.style.overflow = '';
+            if (errorEl) errorEl.textContent = '';
+            renderProfileDetails(newUser);
+
+            // Optional background sync to backend
+            try {
+                profileApi('/api/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({ phone, password, name })
+                }).catch(() => {});
+            } catch (_) {}
+
+            return;
+        }
+
+        if (currentAuthMode === 'login') {
+            const localUser = users[phone];
+            if (localUser && localUser.password === password) {
+                saveAuthenticatedProfile(localUser, 'token_' + phone);
+                document.getElementById('authOverlay').classList.add('hidden');
+                document.body.style.overflow = '';
+                if (errorEl) errorEl.textContent = '';
+                renderProfileDetails(localUser);
+                return;
+            }
+
+            // Attempt backend login if available
+            try {
+                const response = await profileApi('/api/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ phone, password })
+                });
+                if (response && response.profile) {
+                    saveAuthenticatedProfile(response.profile, response.token || ('token_' + phone));
+                    document.getElementById('authOverlay').classList.add('hidden');
+                    document.body.style.overflow = '';
+                    if (errorEl) errorEl.textContent = '';
+                    renderProfileDetails(response.profile);
+                    return;
+                }
+            } catch (_) {}
+
+            if (!localUser) {
+                if (errorEl) errorEl.textContent = 'Account not found. Please create an account.';
+            } else {
+                if (errorEl) errorEl.textContent = 'Incorrect password. Please try again.';
+            }
+        }
+    } finally {
+        if (submitButton) {
+            submitButton.disabled = false;
+            if (currentAuthMode === 'signup') submitButton.textContent = 'Sign Up';
+            else if (currentAuthMode === 'login') submitButton.textContent = 'Login';
+            else submitButton.textContent = originalText;
+        }
     }
 }
 
@@ -3493,55 +3366,163 @@ function setProfilePhoto(photo) {
     photoImg.style.display = 'block';
 }
 
-function openProfile() {
+function renderProfileDetails(profile) {
+    document.getElementById('profileName').textContent = (profile.name || 'User').toUpperCase();
+    document.getElementById('profilePhone').textContent = profile.phone || '';
+    setProfilePhoto(profile.photo || '');
+
+    const langNames = { en: 'English', hi: 'Hindi', kn: 'Kannada' };
+    const language = document.getElementById('profileLanguage');
+    if (language) language.textContent = langNames[AppState.currentLang] || 'English';
+
+    const date = document.getElementById('profileDate');
+    if (date) date.textContent = profile.joinDate || 'Unknown';
+
+    const scanCount = document.getElementById('profileScans');
+    if (scanCount) scanCount.textContent = Number(profile.scanCount) || 0;
+
+    const moisture = document.getElementById('profileMoisture');
+    if (moisture) {
+        moisture.textContent = AppState.lastMoisture !== null && AppState.lastMoisture !== undefined
+            ? `${Number(AppState.lastMoisture).toFixed(2)}%`
+            : '--';
+    }
+}
+
+function setProfileAccountStatus(message) {
+    const status = document.getElementById('profileAccountStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle('hidden', !message);
+}
+
+async function migrateLegacyLocalAccount(phone, password) {
+    let users;
+    try {
+        users = JSON.parse(localStorage.getItem('agri_users_db') || '{}');
+    } catch (error) {
+        console.error('Unable to read the legacy local account:', error);
+        return null;
+    }
+
+    const legacyUser = users && !Array.isArray(users) ? users[phone] : null;
+    if (!legacyUser || legacyUser.password !== password) return null;
+
+    let response;
+    try {
+        response = await profileApi('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+                name: legacyUser.name || 'AgriSense User',
+                phone,
+                password
+            })
+        });
+    } catch (error) {
+        if (error.status === 409) return null;
+        throw error;
+    }
+
+    saveAuthenticatedProfile(response.profile, response.token);
+    let profile = response.profile;
+
+    if (typeof legacyUser.photo === 'string' && legacyUser.photo) {
+        try {
+            const photoUpdate = await profileApi('/api/profile', {
+                method: 'PUT',
+                body: JSON.stringify({ photo: legacyUser.photo })
+            });
+            profile = photoUpdate.profile;
+        } catch (error) {
+            console.error('Unable to migrate the legacy profile photo:', error);
+        }
+    }
+
+    try {
+        const history = JSON.parse(localStorage.getItem(`agri_scan_history_${phone}`) || '[]');
+        if (Array.isArray(history)) {
+            for (const scan of history.slice(0, MAX_PROFILE_SCAN_HISTORY).reverse()) {
+                try {
+                    const savedScan = await profileApi('/api/profile/scans', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            diagnosis: scan.diagnosis,
+                            confidence: scan.confidence,
+                            moisture: scan.moisture,
+                            guidance: scan.guidance || '',
+                            guidanceDetails: scan.guidanceDetails || null,
+                            thumbnail: scan.thumbnail || ''
+                        })
+                    });
+                    profile = savedScan.profile;
+                } catch (error) {
+                    console.error('Unable to migrate a legacy scan record:', error);
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Unable to read legacy scan history:', error);
+    }
+
+    saveAuthenticatedProfile(profile);
+    delete users[phone];
+    try {
+        if (Object.keys(users).length) localStorage.setItem('agri_users_db', JSON.stringify(users));
+        else localStorage.removeItem('agri_users_db');
+    } catch (error) {
+        console.error('Unable to remove the migrated local account:', error);
+    }
+
+    return profile;
+}
+
+async function openProfile() {
     const modal = document.getElementById('profileModal');
     if (!modal) return;
 
-    const userStr = localStorage.getItem('agri_active_user');
-    if (!userStr) {
+    let cachedProfile = null;
+    try {
+        cachedProfile = JSON.parse(localStorage.getItem('agri_active_user') || localStorage.getItem('agri_user') || 'null');
+    } catch (error) {
+        console.error('Unable to read the cached profile:', error);
+    }
+
+    if (!cachedProfile) {
         checkAuth();
         return;
     }
 
-    try {
-        const user = JSON.parse(userStr);
-        document.getElementById('profileName').textContent = (user.name || 'User').toUpperCase();
-        document.getElementById('profilePhone').textContent = user.phone || '';
-
-        setProfilePhoto(user.photo || '');
-
-        // Extra info
-        const elLang = document.getElementById('profileLanguage');
-        if (elLang) {
-            const langNames = { 'en': 'English', 'hi': 'Hindi', 'kn': 'Kannada' };
-            elLang.textContent = langNames[AppState.currentLang] || 'English';
-        }
-
-        const elDate = document.getElementById('profileDate');
-        if (elDate) elDate.textContent = user.joinDate || 'Unknown';
-
-        const elScans = document.getElementById('profileScans');
-        if (elScans) elScans.textContent = user.scanCount || 0;
-
-        const elMoisture = document.getElementById('profileMoisture');
-        if (elMoisture) elMoisture.textContent = AppState.lastMoisture ? AppState.lastMoisture.toFixed(2) + '%' : '--';
-
-        renderProfileScanHistory(user.phone);
-    } catch (e) { }
-
     setProfileHistoryExpanded(false);
-
-    // Use style.display directly — most reliable on mobile
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
+    setProfileAccountStatus('');
 
-    // Highlight bottom nav profile item if present
+    renderProfileDetails(cachedProfile);
+
+    const userScans = cachedProfile.scans || [];
+    let localScans = [];
+    try {
+        const rawLocal = localStorage.getItem(`agri_scan_history_${cachedProfile.phone}`) || localStorage.getItem('agri_scan_history');
+        if (rawLocal) localScans = JSON.parse(rawLocal);
+    } catch (e) {}
+    const allScans = userScans.length ? userScans : localScans;
+    renderProfileScanHistory(allScans, cachedProfile.phone);
+
     const profileNavBtn = document.querySelector('.bottom-nav-link.mobile-profile-btn');
     if (profileNavBtn) {
         document.querySelectorAll('.bottom-nav-link').forEach(l => l.classList.remove('active'));
         profileNavBtn.classList.add('active');
     }
+
+    try {
+        const response = await profileApi('/api/profile');
+        if (response && response.profile) {
+            saveAuthenticatedProfile(response.profile);
+            renderProfileDetails(response.profile);
+            renderProfileScanHistory(response.profile.scans, response.profile.phone);
+        }
+    } catch (_) {}
 }
 
 function closeProfile() {
@@ -3560,8 +3541,11 @@ function closeProfile() {
     }
 }
 
-function logout() {
-    localStorage.removeItem('agri_active_user');
+async function logout() {
+    try {
+        profileApi('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    } catch (_) {}
+    clearAuthenticatedProfile();
     closeProfile();
     checkAuth();
 }
@@ -3621,40 +3605,25 @@ async function handleProfilePhotoUpload(event) {
     setProfilePhotoStatus('Saving profile photo...', false);
     try {
         const photo = await compressProfilePhoto(file);
-        const activeUserString = localStorage.getItem('agri_active_user');
-        if (!activeUserString) throw new Error('No signed-in profile is available.');
-
-        const user = JSON.parse(activeUserString);
-        if (!user.phone) throw new Error('The signed-in profile has no user identifier.');
-
-        const usersString = localStorage.getItem('agri_users_db');
-        const users = JSON.parse(usersString || '{}');
-        if (!users || typeof users !== 'object' || Array.isArray(users)) {
-            throw new Error('The saved user database is invalid.');
-        }
-
-        const updatedUser = Object.assign({}, user, { photo });
-        const updatedUsers = Object.assign({}, users);
-        updatedUsers[user.phone] = Object.assign({}, users[user.phone] || user, { photo });
+        let profile = null;
         try {
-            localStorage.setItem('agri_users_db', JSON.stringify(updatedUsers));
-            localStorage.setItem('agri_active_user', JSON.stringify(updatedUser));
-        } catch (storageError) {
-            try {
-                if (usersString === null) localStorage.removeItem('agri_users_db');
-                else localStorage.setItem('agri_users_db', usersString);
-                localStorage.setItem('agri_active_user', activeUserString);
-            } catch (rollbackError) {
-                console.error('Unable to restore profile data after a failed photo save:', rollbackError);
-            }
-            throw storageError;
-        }
-
-        setProfilePhoto(photo);
+            profile = JSON.parse(localStorage.getItem('agri_active_user') || 'null');
+        } catch (_) {}
+        if (!profile) profile = { name: 'User', phone: '', joinDate: 'Today' };
+        profile.photo = photo;
+        saveAuthenticatedProfile(profile);
+        renderProfileDetails(profile);
         setProfilePhotoStatus('Profile photo saved.', false);
+
+        try {
+            profileApi('/api/profile', {
+                method: 'PUT',
+                body: JSON.stringify({ photo })
+            }).catch(() => {});
+        } catch (_) {}
     } catch (error) {
         console.error('Unable to save profile photo:', error);
-        setProfilePhotoStatus('Could not save your photo. Try a smaller image.', true);
+        setProfilePhotoStatus('Failed to save profile photo.', true);
     } finally {
         input.value = '';
     }
@@ -4038,16 +4007,6 @@ function updateFarmLighting() {
 document.addEventListener('DOMContentLoaded', () => {
     updateFarmLighting();
     setInterval(updateFarmLighting, 1000 * 60 * 60);
-    const fillWaterTestButton = document.getElementById('fillWaterTestButton');
-    if (fillWaterTestButton) {
-        fillWaterTestButton.addEventListener('click', () => {
-            const isFilled = fillWaterTestButton.getAttribute('aria-pressed') !== 'true';
-            moistureTestFillActive = isFilled;
-            fillWaterTestButton.setAttribute('aria-pressed', String(isFilled));
-            fillWaterTestButton.textContent = isFilled ? 'Reset Test' : 'Fill Water (Test)';
-            setMoistureCardWaterLevel(isFilled ? 100 : latestLiveMoistureLevel);
-        });
-    }
     if (typeof fetchIoTData === 'function') {
         fetchIoTData();
     }
