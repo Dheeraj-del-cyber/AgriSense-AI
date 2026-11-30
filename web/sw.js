@@ -1,11 +1,14 @@
 // AgriSense AI Service Worker - Offline Cache & PWA Support
-const CACHE_NAME = 'agrisense-ai-v2.3';
+const CACHE_NAME = 'agrisense-ai-v2.4';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './js/script.js',
   './manifest.json',
+  './assets/icons/agrisense-ai-192.png',
+  './assets/icons/agrisense-ai-512.png',
+  './assets/icons/apple-touch-icon.png',
   './assets/images/logo.png',
   './assets/images/logo2.png',
   './assets/images/hero.png',
