@@ -17,7 +17,7 @@
         rel="stylesheet">
 
     <!-- Production Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=phase175">
+    <link rel="stylesheet" href="css/style.css?v=phase174">
 
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
@@ -252,238 +252,188 @@
             <div class="hub-horiz-loop-container" id="hubHorizLoopContainer" aria-label="Featured Capabilities">
                 <div class="hub-horiz-loop-track">
                     <!-- Set 1 -->
-                    <div class="hub-big-card card-leaf liquid-glass-card" onclick="navigateTo('screenDiseaseDetect')">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path
-                                            d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z">
-                                        </path>
-                                        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-green">98.4% AI</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Leaf Scan AI</h3>
-                                <p class="big-card-desc">Instant Pathology</p>
-                            </div>
+                    <div class="hub-big-card card-leaf" onclick="navigateTo('screenDiseaseDetect')">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z">
+                                    </path>
+                                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-green">98.4% AI</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Leaf Scan AI</h3>
+                            <p class="big-card-desc">Instant Pathology</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-water liquid-glass-card" onclick="navigateTo('screenIoT')">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-blue">ESP32 Live</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Soil Moisture</h3>
-                                <p class="big-card-desc">IoT Telemetry</p>
-                            </div>
+                    <div class="hub-big-card card-water" onclick="navigateTo('screenIoT')">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-blue">ESP32 Live</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Soil Moisture</h3>
+                            <p class="big-card-desc">IoT Telemetry</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-weather liquid-glass-card" onclick="navigateTo('screenIoT')">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-amber">Microclimate</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Weather Radar</h3>
-                                <p class="big-card-desc">Spray Windows</p>
-                            </div>
+                    <div class="hub-big-card card-weather" onclick="navigateTo('screenIoT')">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-amber">Microclimate</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Weather Radar</h3>
+                            <p class="big-card-desc">Spray Windows</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-crop liquid-glass-card" onclick="navigateTo('screenRecommend')">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M7 20h10"></path>
-                                        <path d="M10 20c5.5-2.5.8-6.4 3-10"></path>
-                                        <path
-                                            d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4.1 5.5.8z">
-                                        </path>
-                                        <path
-                                            d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z">
-                                        </path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-emerald">Yield AI</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Crop Guidance</h3>
-                                <p class="big-card-desc">Agronomic Advisory</p>
-                            </div>
+                    <div class="hub-big-card card-crop" onclick="navigateTo('screenRecommend')">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7 20h10"></path>
+                                    <path d="M10 20c5.5-2.5.8-6.4 3-10"></path>
+                                    <path
+                                        d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4.1 5.5.8z">
+                                    </path>
+                                    <path
+                                        d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z">
+                                    </path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-emerald">Yield AI</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Crop Guidance</h3>
+                            <p class="big-card-desc">Agronomic Advisory</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-shop liquid-glass-card" onclick="navigateTo('screenShop')">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="9" cy="21" r="1"></circle>
-                                        <circle cx="20" cy="21" r="1"></circle>
-                                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-emerald">Smart Store</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Agri-Store</h3>
-                                <p class="big-card-desc">ML Prescriptions</p>
-                            </div>
+                    <div class="hub-big-card card-shop" onclick="navigateTo('screenShop')">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="9" cy="21" r="1"></circle>
+                                    <circle cx="20" cy="21" r="1"></circle>
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-emerald">Smart Store</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Agri-Store</h3>
+                            <p class="big-card-desc">ML Prescriptions</p>
                         </div>
                     </div>
 
                     <!-- Set 2 (Identical duplicate for seamless continuous horizontal loop) -->
-                    <div class="hub-big-card card-leaf liquid-glass-card" onclick="navigateTo('screenDiseaseDetect')" aria-hidden="true">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path
-                                            d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z">
-                                        </path>
-                                        <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12 12"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-green">98.4% AI</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Leaf Scan AI</h3>
-                                <p class="big-card-desc">Instant Pathology</p>
-                            </div>
+                    <div class="hub-big-card card-leaf" onclick="navigateTo('screenDiseaseDetect')" aria-hidden="true">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z">
+                                    </path>
+                                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 12 12"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-green">98.4% AI</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Leaf Scan AI</h3>
+                            <p class="big-card-desc">Instant Pathology</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-water liquid-glass-card" onclick="navigateTo('screenIoT')" aria-hidden="true">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-blue">ESP32 Live</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Soil Moisture</h3>
-                                <p class="big-card-desc">IoT Telemetry</p>
-                            </div>
+                    <div class="hub-big-card card-water" onclick="navigateTo('screenIoT')" aria-hidden="true">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-blue">ESP32 Live</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Soil Moisture</h3>
+                            <p class="big-card-desc">IoT Telemetry</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-weather liquid-glass-card" onclick="navigateTo('screenIoT')" aria-hidden="true">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-amber">Microclimate</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Weather Radar</h3>
-                                <p class="big-card-desc">Spray Windows</p>
-                            </div>
+                    <div class="hub-big-card card-weather" onclick="navigateTo('screenIoT')" aria-hidden="true">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-amber">Microclimate</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Weather Radar</h3>
+                            <p class="big-card-desc">Spray Windows</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-crop liquid-glass-card" onclick="navigateTo('screenRecommend')" aria-hidden="true">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M7 20h10"></path>
-                                        <path d="M10 20c5.5-2.5.8-6.4 3-10"></path>
-                                        <path
-                                            d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4.1 5.5.8z">
-                                        </path>
-                                        <path
-                                            d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z">
-                                        </path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-emerald">Yield AI</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Crop Guidance</h3>
-                                <p class="big-card-desc">Agronomic Advisory</p>
-                            </div>
+                    <div class="hub-big-card card-crop" onclick="navigateTo('screenRecommend')" aria-hidden="true">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7 20h10"></path>
+                                    <path d="M10 20c5.5-2.5.8-6.4 3-10"></path>
+                                    <path
+                                        d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4.1 5.5.8z">
+                                    </path>
+                                    <path
+                                        d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z">
+                                    </path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-emerald">Yield AI</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Crop Guidance</h3>
+                            <p class="big-card-desc">Agronomic Advisory</p>
                         </div>
                     </div>
 
-                    <div class="hub-big-card card-shop liquid-glass-card" onclick="navigateTo('screenShop')" aria-hidden="true">
-                        <div class="glass-filter" aria-hidden="true"></div>
-                        <div class="glass-overlay" aria-hidden="true"></div>
-                        <div class="glass-specular" aria-hidden="true"></div>
-                        <div class="glass-content">
-                            <div class="big-card-top">
-                                <span class="big-card-icon">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="9" cy="21" r="1"></circle>
-                                        <circle cx="20" cy="21" r="1"></circle>
-                                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                    </svg>
-                                </span>
-                                <span class="big-card-badge badge-emerald">Smart Store</span>
-                            </div>
-                            <div class="big-card-info">
-                                <h3 class="big-card-title">Agri-Store</h3>
-                                <p class="big-card-desc">ML Prescriptions</p>
-                            </div>
+                    <div class="hub-big-card card-shop" onclick="navigateTo('screenShop')" aria-hidden="true">
+                        <div class="big-card-top">
+                            <span class="big-card-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="9" cy="21" r="1"></circle>
+                                    <circle cx="20" cy="21" r="1"></circle>
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                </svg>
+                            </span>
+                            <span class="big-card-badge badge-emerald">Smart Store</span>
+                        </div>
+                        <div class="big-card-info">
+                            <h3 class="big-card-title">Agri-Store</h3>
+                            <p class="big-card-desc">ML Prescriptions</p>
                         </div>
                     </div>
                 </div>
@@ -1704,11 +1654,6 @@
 
     <!-- Liquid Glass SVG Filters -->
     <svg style="position: absolute; width: 0; height: 0; pointer-events: none; overflow: hidden;" aria-hidden="true">
-        <filter id="lg-dist" x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92" result="noise" />
-            <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
-            <feDisplacementMap in="SourceGraphic" in2="blurred" scale="70" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
         <filter id="container-glass" x="0%" y="0%" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92" result="noise" />
             <feGaussianBlur in="noise" stdDeviation="0.02" result="blur" />
@@ -1725,8 +1670,8 @@
 
     <!-- Core Runtime Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="config.js?v=phase175"></script>
-    <script src="js/script.js?v=phase175"></script>
+    <script src="config.js?v=phase174"></script>
+    <script src="js/script.js?v=phase174"></script>
 </body>
 
 </html>

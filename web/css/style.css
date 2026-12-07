@@ -5349,118 +5349,56 @@ body.mobile-home-fixed .farm-footer,
     }
 
     .hub-big-card {
-        position: relative;
         flex: 0 0 172px;
         width: 172px;
         height: 176px;
         margin-right: 0.65rem;
-        border-radius: 24px 24px 16px 16px;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start;
-        color: #fff;
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.34);
-        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
-        cursor: pointer;
-        outline: none;
-        overflow: hidden;
-        box-sizing: border-box;
-        transition: box-shadow 0.35s cubic-bezier(0.175, 0.885, 0.32, 2.2), border-color 0.25s ease;
-        will-change: transform;
-        transform-origin: center bottom;
-    }
-
-    .hub-big-card.liquid-glass-card .glass-filter {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        border-radius: inherit;
-        -webkit-backdrop-filter: blur(2px) saturate(155%);
-        backdrop-filter: blur(2px) saturate(155%);
-        -webkit-filter: url(#lg-dist);
-        filter: url(#lg-dist);
-        isolation: isolate;
-        pointer-events: none;
-    }
-
-    .hub-big-card.liquid-glass-card .glass-overlay {
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        border-radius: inherit;
-        background: rgba(255, 255, 255, 0.22);
-        pointer-events: none;
-        transition: background 0.3s ease;
-    }
-
-    .hub-big-card.liquid-glass-card .glass-specular {
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        border-radius: inherit;
-        overflow: hidden;
-        box-shadow:
-            inset 1px 1px 0 rgba(255, 255, 255, 0.78),
-            inset 0 0 6px rgba(255, 255, 255, 0.52),
-            inset -1px -1px 0 rgba(255, 255, 255, 0.22);
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.14) 100%);
-        pointer-events: none;
-    }
-
-    .hub-big-card.liquid-glass-card .glass-content {
-        position: relative;
-        z-index: 3;
+        border-radius: 20px 20px 10px 10px;
+        padding: 0.75rem 0.85rem 1.4rem;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
         gap: 0.55rem;
-        width: 100%;
-        height: 100%;
-        padding: 0.75rem 0.85rem 1.4rem;
+        color: #fff;
+        border: 2px solid #000000;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+        cursor: pointer;
+        outline: none;
         box-sizing: border-box;
-    }
-
-    @media (hover: hover) {
-        .hub-big-card:hover {
-            border-color: rgba(255, 255, 255, 0.62);
-            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24), 0 0 22px rgba(255, 255, 255, 0.25);
-        }
+        transition: box-shadow var(--transition-fast);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        will-change: transform;
+        transform-origin: center bottom;
     }
 
     .hub-big-card:active {
         transform: scale(0.97);
     }
 
-    .hub-big-card.card-leaf .glass-overlay {
-        background:
-            linear-gradient(135deg, rgba(22, 101, 52, 0.58), rgba(6, 46, 23, 0.66)),
-            radial-gradient(circle at 80% 20%, rgba(74, 222, 128, 0.34), transparent 60%);
+    .hub-big-card.card-leaf {
+        background: linear-gradient(135deg, rgba(22, 101, 52, 0.95), rgba(6, 46, 23, 0.96)),
+            radial-gradient(circle at 80% 20%, rgba(74, 222, 128, 0.3), transparent 60%);
     }
 
-    .hub-big-card.card-water .glass-overlay {
-        background:
-            linear-gradient(135deg, rgba(3, 105, 161, 0.58), rgba(8, 47, 73, 0.66)),
-            radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.34), transparent 60%);
+    .hub-big-card.card-water {
+        background: linear-gradient(135deg, rgba(3, 105, 161, 0.95), rgba(8, 47, 73, 0.96)),
+            radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.3), transparent 60%);
     }
 
-    .hub-big-card.card-weather .glass-overlay {
-        background:
-            linear-gradient(135deg, rgba(180, 83, 9, 0.58), rgba(69, 26, 3, 0.66)),
-            radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.36), transparent 60%);
+    .hub-big-card.card-weather {
+        background: linear-gradient(135deg, rgba(180, 83, 9, 0.95), rgba(69, 26, 3, 0.96)),
+            radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.32), transparent 60%);
     }
 
-    .hub-big-card.card-crop .glass-overlay {
-        background:
-            linear-gradient(135deg, rgba(4, 120, 87, 0.58), rgba(6, 78, 59, 0.66)),
-            radial-gradient(circle at 80% 20%, rgba(52, 211, 153, 0.34), transparent 60%);
+    .hub-big-card.card-crop {
+        background: linear-gradient(135deg, rgba(4, 120, 87, 0.95), rgba(6, 78, 59, 0.96)),
+            radial-gradient(circle at 80% 20%, rgba(52, 211, 153, 0.3), transparent 60%);
     }
 
-    .hub-big-card.card-shop .glass-overlay {
-        background:
-            linear-gradient(135deg, rgba(5, 150, 105, 0.58), rgba(4, 47, 46, 0.66)),
-            radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.38), transparent 60%);
+    .hub-big-card.card-shop {
+        background: linear-gradient(135deg, rgba(5, 150, 105, 0.95), rgba(4, 47, 46, 0.96)),
+            radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.35), transparent 60%);
     }
 
     .big-card-top {
