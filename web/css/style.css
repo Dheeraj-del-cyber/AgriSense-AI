@@ -2719,59 +2719,49 @@ body:has(#screenDiseaseDetect.active) .farm-footer {
     right: 0;
     width: 100%;
     height: 0%;
-    background: linear-gradient(180deg, #2171b4 0%, #1565c0 40%, #0d47a1 100%);
-    transition: height 0.8s cubic-bezier(0.34, 1.15, 0.64, 1);
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 40%, #075985 100%);
+    transition: height 1s cubic-bezier(0.34, 1.15, 0.64, 1);
     will-change: height;
     pointer-events: none;
 }
 
-/* Dual Continuous Realistic Ocean Waves */
-.water-wave {
+/* 4-Layer Smooth Parallax Waves */
+.editorial-waves {
     position: absolute;
+    top: -45px;
     left: 0;
-    right: 0;
     width: 100%;
+    height: 50px;
     pointer-events: none;
-    background-repeat: repeat-x;
+    overflow: visible;
 }
 
-.water-wave-back {
-    top: -93px;
-    height: 96px;
-    background-image: url('../assets/wave.png');
-    background-size: 450px 450px;
-    background-position: 120px 0;
-    opacity: 0.45;
-    z-index: 1;
-    animation: waterWaveMoveBack 8s linear infinite;
+.editorial-waves .parallax > use {
+    animation: move-forever 25s cubic-bezier(.55,.5,.45,.5) infinite;
+}
+.editorial-waves .parallax > use:nth-child(1) {
+    animation-delay: -2s;
+    animation-duration: 7s;
+}
+.editorial-waves .parallax > use:nth-child(2) {
+    animation-delay: -3s;
+    animation-duration: 10s;
+}
+.editorial-waves .parallax > use:nth-child(3) {
+    animation-delay: -4s;
+    animation-duration: 13s;
+}
+.editorial-waves .parallax > use:nth-child(4) {
+    animation-delay: -5s;
+    animation-duration: 20s;
 }
 
-.water-wave-front {
-    top: -72px;
-    height: 75px;
-    background-image: url('../assets/wave.png');
-    background-size: 350px 350px;
-    background-position: 0 0;
-    opacity: 0.95;
-    z-index: 2;
-    animation: waterWaveMoveFront 5s linear infinite;
-}
-
-@keyframes waterWaveMoveFront {
+@keyframes move-forever {
     0% {
-        background-position-x: 0;
+        transform: translate3d(-90px, 0, 0);
     }
     100% {
-        background-position-x: 350px;
-    }
-}
-
-@keyframes waterWaveMoveBack {
-    0% {
-        background-position-x: 0;
-    }
-    100% {
-        background-position-x: -450px;
+        transform: translate3d(86px, 0, 0);
     }
 }
 
@@ -4412,6 +4402,13 @@ body.chat-scroll-lock {
     color: var(--g-800);
     font-size: 0.68rem;
     font-weight: 650;
+}
+
+.profile-account-status {
+    margin-top: 0.35rem;
+    color: #a34a24;
+    font-size: 0.72rem;
+    line-height: 1.4;
 }
 
 .profile-photo-status.is-error {
