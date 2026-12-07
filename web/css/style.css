@@ -5350,124 +5350,117 @@ body.mobile-home-fixed .farm-footer,
 
     .hub-big-card {
         position: relative;
-        isolation: isolate;
-        overflow: hidden;
         flex: 0 0 172px;
         width: 172px;
         height: 176px;
         margin-right: 0.65rem;
-        border-radius: 22px 22px 12px 12px;
-        padding: 0.75rem 0.85rem 1.4rem;
+        border-radius: 24px 24px 16px 16px;
+        padding: 0;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
-        gap: 0.55rem;
-        color: #0b2217;
-        border: 1px solid rgba(255, 255, 255, 0.72);
-        background: rgba(230, 242, 255, 0.46);
-        -webkit-backdrop-filter: blur(20px) saturate(195%) contrast(1.04) brightness(1.05);
-        backdrop-filter: blur(20px) saturate(195%) contrast(1.04) brightness(1.05);
-        box-shadow:
-            0 12px 28px rgba(10, 31, 20, 0.14),
-            0 2px 8px rgba(10, 31, 20, 0.08),
-            inset 0 1px 0 rgba(255, 255, 255, 0.88);
+        color: #fff;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
         cursor: pointer;
         outline: none;
+        overflow: hidden;
         box-sizing: border-box;
-        transition: box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-            border-color 0.25s ease,
-            background 0.25s ease;
+        transition: box-shadow 0.35s cubic-bezier(0.175, 0.885, 0.32, 2.2), border-color 0.25s ease;
         will-change: transform;
         transform-origin: center bottom;
     }
 
-    /* LiquidGlassKit Fresnel & Chromatic Dispersion Prismatic Rim */
-    .hub-big-card::before {
-        content: '';
+    .hub-big-card.liquid-glass-card .glass-filter {
         position: absolute;
         inset: 0;
-        padding: 1.5px;
+        z-index: 0;
         border-radius: inherit;
-        background: linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.95) 0%,
-            rgba(186, 230, 253, 0.78) 25%,
-            rgba(255, 255, 255, 0.26) 50%,
-            rgba(167, 243, 208, 0.7) 75%,
-            rgba(255, 255, 255, 0.92) 100%
-        );
-        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-        -webkit-mask-composite: xor;
-        mask-composite: exclude;
+        -webkit-backdrop-filter: blur(2px) saturate(155%);
+        backdrop-filter: blur(2px) saturate(155%);
+        -webkit-filter: url(#lg-dist);
+        filter: url(#lg-dist);
+        isolation: isolate;
         pointer-events: none;
-        z-index: 1;
     }
 
-    /* LiquidGlassKit Directional -45deg Specular Glare & Opposite-Side Bounce */
-    .hub-big-card::after {
-        content: '';
+    .hub-big-card.liquid-glass-card .glass-overlay {
         position: absolute;
         inset: 0;
-        border-radius: inherit;
-        background:
-            radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.14) 32%, transparent 62%),
-            linear-gradient(
-                135deg,
-                rgba(255, 255, 255, 0.56) 0%,
-                rgba(255, 255, 255, 0.18) 22%,
-                rgba(255, 255, 255, 0.02) 48%,
-                rgba(255, 255, 255, 0) 68%,
-                rgba(255, 255, 255, 0.28) 100%
-            );
-        box-shadow:
-            inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.85),
-            inset -1.5px -1.5px 2px rgba(186, 230, 253, 0.45),
-            inset 0 0 18px rgba(255, 255, 255, 0.34);
-        pointer-events: none;
         z-index: 1;
+        border-radius: inherit;
+        background: rgba(255, 255, 255, 0.22);
+        pointer-events: none;
+        transition: background 0.3s ease;
     }
 
-    .hub-big-card > * {
-        position: relative;
+    .hub-big-card.liquid-glass-card .glass-specular {
+        position: absolute;
+        inset: 0;
         z-index: 2;
+        border-radius: inherit;
+        overflow: hidden;
+        box-shadow:
+            inset 1px 1px 0 rgba(255, 255, 255, 0.78),
+            inset 0 0 6px rgba(255, 255, 255, 0.52),
+            inset -1px -1px 0 rgba(255, 255, 255, 0.22);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.14) 100%);
+        pointer-events: none;
     }
 
-    .hub-big-card:hover {
-        box-shadow:
-            0 16px 34px rgba(10, 31, 20, 0.18),
-            0 4px 12px rgba(10, 31, 20, 0.1),
-            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    .hub-big-card.liquid-glass-card .glass-content {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 0.55rem;
+        width: 100%;
+        height: 100%;
+        padding: 0.75rem 0.85rem 1.4rem;
+        box-sizing: border-box;
+    }
+
+    @media (hover: hover) {
+        .hub-big-card:hover {
+            border-color: rgba(255, 255, 255, 0.62);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24), 0 0 22px rgba(255, 255, 255, 0.25);
+        }
     }
 
     .hub-big-card:active {
         transform: scale(0.97);
     }
 
-    /* Translucent LiquidGlass materialTint per card category */
-    .hub-big-card.card-leaf {
-        background: linear-gradient(145deg, rgba(236, 253, 245, 0.58), rgba(209, 250, 229, 0.34)),
-            radial-gradient(circle at 82% 18%, rgba(74, 222, 128, 0.28), transparent 62%);
+    .hub-big-card.card-leaf .glass-overlay {
+        background:
+            linear-gradient(135deg, rgba(22, 101, 52, 0.58), rgba(6, 46, 23, 0.66)),
+            radial-gradient(circle at 80% 20%, rgba(74, 222, 128, 0.34), transparent 60%);
     }
 
-    .hub-big-card.card-water {
-        background: linear-gradient(145deg, rgba(239, 246, 255, 0.58), rgba(186, 230, 253, 0.34)),
-            radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.3), transparent 62%);
+    .hub-big-card.card-water .glass-overlay {
+        background:
+            linear-gradient(135deg, rgba(3, 105, 161, 0.58), rgba(8, 47, 73, 0.66)),
+            radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.34), transparent 60%);
     }
 
-    .hub-big-card.card-weather {
-        background: linear-gradient(145deg, rgba(255, 251, 235, 0.6), rgba(254, 243, 199, 0.36)),
-            radial-gradient(circle at 82% 18%, rgba(251, 191, 36, 0.3), transparent 62%);
+    .hub-big-card.card-weather .glass-overlay {
+        background:
+            linear-gradient(135deg, rgba(180, 83, 9, 0.58), rgba(69, 26, 3, 0.66)),
+            radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.36), transparent 60%);
     }
 
-    .hub-big-card.card-crop {
-        background: linear-gradient(145deg, rgba(236, 253, 245, 0.58), rgba(167, 243, 208, 0.34)),
-            radial-gradient(circle at 82% 18%, rgba(52, 211, 153, 0.28), transparent 62%);
+    .hub-big-card.card-crop .glass-overlay {
+        background:
+            linear-gradient(135deg, rgba(4, 120, 87, 0.58), rgba(6, 78, 59, 0.66)),
+            radial-gradient(circle at 80% 20%, rgba(52, 211, 153, 0.34), transparent 60%);
     }
 
-    .hub-big-card.card-shop {
-        background: linear-gradient(145deg, rgba(240, 253, 250, 0.58), rgba(153, 246, 228, 0.34)),
-            radial-gradient(circle at 82% 18%, rgba(20, 184, 166, 0.28), transparent 62%);
+    .hub-big-card.card-shop .glass-overlay {
+        background:
+            linear-gradient(135deg, rgba(5, 150, 105, 0.58), rgba(4, 47, 46, 0.66)),
+            radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.38), transparent 60%);
     }
 
     .big-card-top {
@@ -5484,32 +5477,9 @@ body.mobile-home-fixed .farm-footer,
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.88);
-        box-shadow:
-            inset 0 1px 1px rgba(255, 255, 255, 0.92),
-            0 2px 8px rgba(10, 31, 20, 0.08);
-        color: #15803d;
-    }
-
-    .hub-big-card.card-leaf .big-card-icon {
-        color: #15803d;
-    }
-
-    .hub-big-card.card-water .big-card-icon {
-        color: #0369a1;
-    }
-
-    .hub-big-card.card-weather .big-card-icon {
-        color: #b45309;
-    }
-
-    .hub-big-card.card-crop .big-card-icon {
-        color: #047857;
-    }
-
-    .hub-big-card.card-shop .big-card-icon {
-        color: #0f766e;
+        background: rgba(255, 255, 255, 0.2);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+        color: #fff;
     }
 
     .big-card-badge {
@@ -5519,30 +5489,9 @@ body.mobile-home-fixed .farm-footer,
         border-radius: 999px;
         letter-spacing: 0.02em;
         text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.85);
-        background: rgba(255, 255, 255, 0.58);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
-        color: #0b2217;
-    }
-
-    .hub-big-card .badge-green {
-        color: #166534;
-        background: rgba(220, 252, 231, 0.68);
-    }
-
-    .hub-big-card .badge-blue {
-        color: #075985;
-        background: rgba(224, 242, 254, 0.68);
-    }
-
-    .hub-big-card .badge-amber {
-        color: #92400e;
-        background: rgba(254, 243, 199, 0.72);
-    }
-
-    .hub-big-card .badge-emerald {
-        color: #065f46;
-        background: rgba(209, 250, 229, 0.68);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
     }
 
     .big-card-info {
@@ -5554,20 +5503,19 @@ body.mobile-home-fixed .farm-footer,
     .big-card-title {
         font-size: 0.88rem;
         font-weight: 800;
-        color: #0b2217;
+        color: #fff;
         margin: 0;
         line-height: 1.15;
         letter-spacing: -0.01em;
-        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
     }
 
     .big-card-desc {
         font-size: 0.65rem;
-        font-weight: 600;
-        color: rgba(11, 34, 23, 0.74);
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.85);
         margin: 0;
         line-height: 1.1;
-        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
     }
 
     .station-meta-bar {
