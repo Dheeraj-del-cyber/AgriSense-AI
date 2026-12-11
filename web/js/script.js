@@ -443,8 +443,13 @@ function navigateTo(screenId) {
         l.classList.toggle('active', l.getAttribute('data-screen') === screenId);
     });
     const bottomNavLinks = [...document.querySelectorAll('.bottom-nav-link')];
+    const prevBottomLink = bottomNavLinks.find(l => l.classList.contains('active'));
     const selectedBottomLink = bottomNavLinks.find(l => l.getAttribute('data-screen') === screenId);
-    bottomNavLinks.forEach(l => l.classList.toggle('active', l === selectedBottomLink));
+    if (prevBottomLink && selectedBottomLink && prevBottomLink !== selectedBottomLink) {
+        animateBottomNavTransition(prevBottomLink, selectedBottomLink);
+    } else {
+        bottomNavLinks.forEach(l => l.classList.toggle('active', l === selectedBottomLink));
+    }
 
     // Vibrate on navigation (mobile)
     if (window.navigator.vibrate) {
@@ -458,11 +463,137 @@ function navigateTo(screenId) {
     if (screenId === 'screenShop') renderSmartShop();
 }
 
-function navigateFromBottomNav(screenId, link) {
+function navigateFromBottomNav(screenId) {
     navigateTo(screenId);
-    document.querySelectorAll('.bottom-nav-link').forEach(item => {
-        item.classList.toggle('active', item === link);
-    });
+}
+
+let _bottomNavArrivalTimer = null;
+
+function animateBottomNavTransition(fromEl, toEl) {
+    if (!fromEl || !toEl || fromEl === toEl) return;
+
+    const allLinks = [...document.querySelectorAll('.bottom-nav-link')];
+    if (_bottomNavArrivalTimer) {
+        clearTimeout(_bottomNavArrivalTimer);
+        _bottomNavArrivalTimer = null;
+    }
+
+    allLinks.forEach(l => l.classList.remove('active', 'nav-burst-out', 'nav-arrive-pop'));
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+
+    if (reduceMotion || fromRect.width === 0 || toRect.width === 0) {
+        toEl.classList.add('active');
+        return;
+    }
+
+    fromEl.classList.add('nav-burst-out');
+    setTimeout(() => fromEl.classList.remove('nav-burst-out'), 250);
+
+    let layer = document.querySelector('.nav-particle-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'nav-particle-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(layer);
+    }
+
+    const startX = fromRect.left + fromRect.width / 2;
+    const startY = fromRect.top + fromRect.height / 2;
+    const endX = toRect.left + toRect.width / 2;
+    const endY = toRect.top + toRect.height / 2;
+    const colors = ['#1b6e46', '#228653', '#10b981', '#34d399', '#48c99a', '#86efac'];
+
+    const spawnParticle = (x, y, size, color, keyframes, duration, easing) => {
+        const p = document.createElement('span');
+        p.className = 'nav-particle';
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.background = color;
+        layer.appendChild(p);
+        const anim = p.animate(keyframes, { duration, easing, fill: 'forwards' });
+        anim.onfinish = () => p.remove();
+    };
+
+    // Wave 1: Dense radial burst from previous button (30 particles)
+    for (let i = 0; i < 30; i++) {
+        const size = 4 + Math.random() * 5;
+        const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.35;
+        const dist = 24 + Math.random() * 44;
+        const ox = startX + (Math.random() - 0.5) * 26;
+        const oy = startY + (Math.random() - 0.5) * 16;
+        const tx = ox + Math.cos(angle) * dist;
+        const ty = oy + Math.sin(angle) * dist - (10 + Math.random() * 18);
+
+        spawnParticle(
+            ox,
+            oy,
+            size,
+            colors[i % colors.length],
+            [
+                { transform: `translate3d(${ox - size / 2}px, ${oy - size / 2}px, 0) scale(1.1)`, opacity: 1 },
+                { transform: `translate3d(${tx - size / 2}px, ${ty - size / 2}px, 0) scale(0.2)`, opacity: 0 }
+            ],
+            380 + Math.random() * 160,
+            'cubic-bezier(0.22, 1, 0.36, 1)'
+        );
+    }
+
+    // Wave 2: Jumping & multiplying particle stream toward the new button (45 + 45 = 90 particles)
+    for (let i = 0; i < 45; i++) {
+        const size = 4.5 + Math.random() * 4.5;
+        const color = colors[(i + 1) % colors.length];
+        const jumpHeight = 26 + Math.random() * 42;
+        const splitT = 0.35 + Math.random() * 0.25;
+        const midX = startX + (endX - startX) * splitT + (Math.random() - 0.5) * 34;
+        const midY = Math.min(startY, endY) - jumpHeight;
+        const finalX = endX + (Math.random() - 0.5) * 24;
+        const finalY = endY + (Math.random() - 0.5) * 16;
+        const dur = 340 + (i % 15) * 14 + Math.random() * 60;
+
+        spawnParticle(
+            startX,
+            startY,
+            size,
+            color,
+            [
+                { transform: `translate3d(${startX - size / 2}px, ${startY - size / 2}px, 0) scale(0.9)`, opacity: 1 },
+                { transform: `translate3d(${midX - size / 2}px, ${midY - size / 2}px, 0) scale(1.3)`, opacity: 0.95, offset: 0.45 },
+                { transform: `translate3d(${finalX - size / 2}px, ${finalY - size / 2}px, 0) scale(0.25)`, opacity: 0 }
+            ],
+            dur,
+            'cubic-bezier(0.25, 0.8, 0.25, 1)'
+        );
+
+        // Secondary multiplied daughter particle splitting off mid-jump
+        const childSize = 3 + Math.random() * 3.5;
+        const childColor = colors[(i + 3) % colors.length];
+        const childEndX = finalX + (Math.random() - 0.5) * 36;
+        const childEndY = finalY - (8 + Math.random() * 26);
+
+        setTimeout(() => {
+            spawnParticle(
+                midX,
+                midY,
+                childSize,
+                childColor,
+                [
+                    { transform: `translate3d(${midX - childSize / 2}px, ${midY - childSize / 2}px, 0) scale(1.2)`, opacity: 0.95 },
+                    { transform: `translate3d(${childEndX - childSize / 2}px, ${childEndY - childSize / 2}px, 0) scale(0.15)`, opacity: 0 }
+                ],
+                260 + Math.random() * 120,
+                'cubic-bezier(0.22, 1, 0.36, 1)'
+            );
+        }, 90 + (i % 10) * 12);
+    }
+
+    _bottomNavArrivalTimer = setTimeout(() => {
+        toEl.classList.add('active', 'nav-arrive-pop');
+        setTimeout(() => toEl.classList.remove('nav-arrive-pop'), 380);
+        _bottomNavArrivalTimer = null;
+    }, 210);
 }
 
 function goBackFromResult() {
@@ -3583,8 +3714,13 @@ async function openProfile() {
 
     const profileNavBtn = document.querySelector('.bottom-nav-link.mobile-profile-btn');
     if (profileNavBtn) {
-        document.querySelectorAll('.bottom-nav-link').forEach(l => l.classList.remove('active'));
-        profileNavBtn.classList.add('active');
+        const prevBottomLink = document.querySelector('.bottom-nav-link.active');
+        if (prevBottomLink && prevBottomLink !== profileNavBtn) {
+            animateBottomNavTransition(prevBottomLink, profileNavBtn);
+        } else {
+            document.querySelectorAll('.bottom-nav-link').forEach(l => l.classList.remove('active'));
+            profileNavBtn.classList.add('active');
+        }
     }
 
     try {
@@ -3607,9 +3743,13 @@ function closeProfile() {
     // Restore active state to current screen bottom nav item
     const profileNavBtn = document.querySelector('.bottom-nav-link.mobile-profile-btn');
     if (profileNavBtn) {
-        profileNavBtn.classList.remove('active');
         const activeNav = document.querySelector(`.bottom-nav-link[data-screen="${AppState.currentScreen}"]`);
-        if (activeNav) activeNav.classList.add('active');
+        if (activeNav && activeNav !== profileNavBtn) {
+            animateBottomNavTransition(profileNavBtn, activeNav);
+        } else {
+            profileNavBtn.classList.remove('active');
+            if (activeNav) activeNav.classList.add('active');
+        }
     }
 }
 
