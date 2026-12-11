@@ -2202,9 +2202,72 @@ body:has(#screenDiseaseDetect.active) .farm-footer {
 
 .crops-tag-container {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-direction: column;
+    gap: 0;
     margin-bottom: 1.25rem;
+}
+
+.rec-crop-row {
+    min-height: 4.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0.25rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.rec-crop-row:last-child {
+    border-bottom: 0;
+}
+
+.rec-crop-name {
+    flex: 1;
+    text-align: center;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.rec-crop-number {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: 0 0 3.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.55rem;
+    color: #172033;
+    font-size: 1.25rem;
+    font-weight: 900;
+    transform: rotate(45deg);
+}
+
+.rec-crop-number b {
+    display: block;
+    transform: rotate(-45deg);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.crop-color-1 {
+    background: #ffd76a;
+}
+
+.crop-color-2 {
+    background: #ef7b73;
+}
+
+.crop-color-3 {
+    background: #86dfa7;
+}
+
+.crop-color-4 {
+    background: #86cfeb;
+}
+
+.crop-color-5 {
+    background: #6ba1ec;
 }
 
 .rec-crop-tag {
