@@ -226,7 +226,7 @@ const TRANSLATIONS = {
         recTitle: 'Crop Guidance', recAutoFill: 'Auto-detect Climate & Coordinates',
         recLocation: 'Field Region / Territory', recTemp: 'Ambient Temperature (°C)', recHumid: 'Relative Humidity (%)',
         recSoil: 'Soil Classification', recSeason: 'Agro-Climatic Season', recBtn: 'Continue',
-        recResultTitle: 'Optimal Crop Selections', recReasoning: 'Agronomic Rationale', recPrep: 'Field & Seedbed Preparation',
+        recResultTitle: 'Optimal Crop Selections', recReasoning: 'Farming Basics', recPrep: 'Soil Preparation',
         recEmpty: 'Specify regional coordinates, climate metrics, and soil taxonomy to compute optimal crop recommendations.', recLoading: 'Loading Field Specifications',
         qaRecommend: 'Crop Planning', qaRecommendSub: 'Targeted cultivar selection'
     },
@@ -3732,9 +3732,14 @@ async function fetchCropRecommendation() {
             document.getElementById('recommendEmpty').style.display = 'none';
             document.getElementById('recommendResult').style.display = 'block';
 
-            // Format recommended crops
-            const cropsHtml = rec.recommended_crops.map(c =>
-                `<div style="display:inline-block; background:rgba(245,158,11,0.1); color:var(--g-700); padding:0.4rem 0.8rem; border-radius:20px; font-weight:700; font-size:0.9rem; margin:0 0.5rem 0.5rem 0;">${c}</div>`
+            // Format recommended crops as numbered result rows
+            const cropsHtml = rec.recommended_crops.map((crop, index) =>
+                `<div class="rec-crop-row">
+                    <span class="rec-crop-name">${crop}</span>
+                    <span class="rec-crop-number crop-color-${(index % 5) + 1}">
+                        <b>${String(index + 1).padStart(2, '0')}</b>
+                    </span>
+                </div>`
             ).join('');
 
             document.getElementById('recCropsList').innerHTML = cropsHtml;
