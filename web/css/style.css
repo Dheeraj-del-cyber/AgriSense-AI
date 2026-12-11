@@ -3978,43 +3978,6 @@ body.chat-scroll-lock {
     object-fit: cover;
 }
 
-.scan-corner {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    z-index: 3;
-    border-color: #48c99a;
-    border-style: solid;
-}
-
-.scan-corner-tl {
-    top: 10px;
-    left: 10px;
-    border-width: 5px 0 0 5px;
-    border-radius: 10px 0 0 0;
-}
-
-.scan-corner-tr {
-    top: 10px;
-    right: 10px;
-    border-width: 5px 5px 0 0;
-    border-radius: 0 10px 0 0;
-}
-
-.scan-corner-bl {
-    bottom: 10px;
-    left: 10px;
-    border-width: 0 0 5px 5px;
-    border-radius: 0 0 0 10px;
-}
-
-.scan-corner-br {
-    right: 10px;
-    bottom: 10px;
-    border-width: 0 5px 5px 0;
-    border-radius: 0 0 10px 0;
-}
-
 .white-dot-scanner {
     position: absolute;
     z-index: 2;
