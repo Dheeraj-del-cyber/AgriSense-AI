@@ -443,8 +443,13 @@ function navigateTo(screenId) {
         l.classList.toggle('active', l.getAttribute('data-screen') === screenId);
     });
     const bottomNavLinks = [...document.querySelectorAll('.bottom-nav-link')];
+    const prevBottomLink = bottomNavLinks.find(l => l.classList.contains('active'));
     const selectedBottomLink = bottomNavLinks.find(l => l.getAttribute('data-screen') === screenId);
-    bottomNavLinks.forEach(l => l.classList.toggle('active', l === selectedBottomLink));
+    if (prevBottomLink && selectedBottomLink && prevBottomLink !== selectedBottomLink) {
+        animateBottomNavTransition(prevBottomLink, selectedBottomLink);
+    } else {
+        bottomNavLinks.forEach(l => l.classList.toggle('active', l === selectedBottomLink));
+    }
 
     // Vibrate on navigation (mobile)
     if (window.navigator.vibrate) {
@@ -458,11 +463,111 @@ function navigateTo(screenId) {
     if (screenId === 'screenShop') renderSmartShop();
 }
 
-function navigateFromBottomNav(screenId, link) {
+function navigateFromBottomNav(screenId) {
     navigateTo(screenId);
-    document.querySelectorAll('.bottom-nav-link').forEach(item => {
-        item.classList.toggle('active', item === link);
-    });
+}
+
+let _bottomNavArrivalTimer = null;
+
+function animateBottomNavTransition(fromEl, toEl) {
+    if (!fromEl || !toEl || fromEl === toEl) return;
+
+    const allLinks = [...document.querySelectorAll('.bottom-nav-link')];
+    if (_bottomNavArrivalTimer) {
+        clearTimeout(_bottomNavArrivalTimer);
+        _bottomNavArrivalTimer = null;
+    }
+
+    allLinks.forEach(l => l.classList.remove('active', 'nav-burst-out', 'nav-arrive-pop'));
+
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+
+    if (reduceMotion || fromRect.width === 0 || toRect.width === 0) {
+        toEl.classList.add('active');
+        return;
+    }
+
+    fromEl.classList.add('nav-burst-out');
+    setTimeout(() => fromEl.classList.remove('nav-burst-out'), 250);
+
+    let layer = document.querySelector('.nav-particle-layer');
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'nav-particle-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(layer);
+    }
+
+    const startX = fromRect.left + fromRect.width / 2;
+    const startY = fromRect.top + fromRect.height / 2;
+    const endX = toRect.left + toRect.width / 2;
+    const endY = toRect.top + toRect.height / 2;
+    const colors = ['#1b6e46', '#228653', '#34d399', '#48c99a', '#86efac'];
+
+    // Radial burst particles from previous button
+    for (let i = 0; i < 10; i++) {
+        const p = document.createElement('span');
+        p.className = 'nav-particle';
+        const size = 4 + Math.random() * 4;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.background = colors[i % colors.length];
+        layer.appendChild(p);
+
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.45;
+        const dist = 16 + Math.random() * 22;
+        const ox = startX + (Math.random() - 0.5) * 18;
+        const oy = startY + (Math.random() - 0.5) * 12;
+        const tx = ox + Math.cos(angle) * dist;
+        const ty = oy + Math.sin(angle) * dist - 4;
+
+        const anim = p.animate([
+            { transform: `translate3d(${ox - size / 2}px, ${oy - size / 2}px, 0) scale(1)`, opacity: 0.95 },
+            { transform: `translate3d(${tx - size / 2}px, ${ty - size / 2}px, 0) scale(0.2)`, opacity: 0 }
+        ], {
+            duration: 280 + Math.random() * 90,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards'
+        });
+        anim.onfinish = () => p.remove();
+    }
+
+    // Traveling particles that burst out and stream to the newly clicked button
+    for (let i = 0; i < 8; i++) {
+        const p = document.createElement('span');
+        p.className = 'nav-particle';
+        const size = 4.5 + Math.random() * 3.5;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.background = colors[(i + 1) % colors.length];
+        layer.appendChild(p);
+
+        const spreadX = (Math.random() - 0.5) * 26;
+        const spreadY = -10 - Math.random() * 18;
+        const midX = startX + (endX - startX) * 0.35 + spreadX;
+        const midY = startY + (endY - startY) * 0.35 + spreadY;
+        const finalX = endX + (Math.random() - 0.5) * 14;
+        const finalY = endY + (Math.random() - 0.5) * 10;
+
+        const anim = p.animate([
+            { transform: `translate3d(${startX - size / 2}px, ${startY - size / 2}px, 0) scale(0.8)`, opacity: 0.95 },
+            { transform: `translate3d(${midX - size / 2}px, ${midY - size / 2}px, 0) scale(1.15)`, opacity: 0.9, offset: 0.45 },
+            { transform: `translate3d(${finalX - size / 2}px, ${finalY - size / 2}px, 0) scale(0.25)`, opacity: 0 }
+        ], {
+            duration: 210 + i * 12,
+            easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)',
+            fill: 'forwards'
+        });
+        anim.onfinish = () => p.remove();
+    }
+
+    _bottomNavArrivalTimer = setTimeout(() => {
+        toEl.classList.add('active', 'nav-arrive-pop');
+        setTimeout(() => toEl.classList.remove('nav-arrive-pop'), 380);
+        _bottomNavArrivalTimer = null;
+    }, 130);
 }
 
 function goBackFromResult() {
@@ -3583,8 +3688,13 @@ async function openProfile() {
 
     const profileNavBtn = document.querySelector('.bottom-nav-link.mobile-profile-btn');
     if (profileNavBtn) {
-        document.querySelectorAll('.bottom-nav-link').forEach(l => l.classList.remove('active'));
-        profileNavBtn.classList.add('active');
+        const prevBottomLink = document.querySelector('.bottom-nav-link.active');
+        if (prevBottomLink && prevBottomLink !== profileNavBtn) {
+            animateBottomNavTransition(prevBottomLink, profileNavBtn);
+        } else {
+            document.querySelectorAll('.bottom-nav-link').forEach(l => l.classList.remove('active'));
+            profileNavBtn.classList.add('active');
+        }
     }
 
     try {
@@ -3607,9 +3717,13 @@ function closeProfile() {
     // Restore active state to current screen bottom nav item
     const profileNavBtn = document.querySelector('.bottom-nav-link.mobile-profile-btn');
     if (profileNavBtn) {
-        profileNavBtn.classList.remove('active');
         const activeNav = document.querySelector(`.bottom-nav-link[data-screen="${AppState.currentScreen}"]`);
-        if (activeNav) activeNav.classList.add('active');
+        if (activeNav && activeNav !== profileNavBtn) {
+            animateBottomNavTransition(profileNavBtn, activeNav);
+        } else {
+            profileNavBtn.classList.remove('active');
+            if (activeNav) activeNav.classList.add('active');
+        }
     }
 }
 

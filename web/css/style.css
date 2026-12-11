@@ -582,6 +582,75 @@ ol {
     color: #1b6e46;
 }
 
+/* --- Bottom Navigation Particle Burst & Arrival Animation --- */
+.bottom-nav-link.nav-burst-out {
+    animation: navBurstOut 0.24s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.bottom-nav-link.nav-arrive-pop {
+    animation: navArrivePop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bottom-nav-link.nav-arrive-pop .bottom-nav-icon {
+    animation: navIconBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-particle-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1005;
+    overflow: hidden;
+}
+
+.nav-particle {
+    position: fixed;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+@keyframes navBurstOut {
+    0% {
+        transform: scale(1);
+        background: rgba(34, 134, 83, 0.14);
+    }
+    45% {
+        transform: scale(0.86);
+        background: rgba(34, 134, 83, 0.06);
+    }
+    100% {
+        transform: scale(1);
+        background: transparent;
+    }
+}
+
+@keyframes navArrivePop {
+    0% {
+        transform: scale(0.88);
+    }
+    55% {
+        transform: scale(1.06);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes navIconBounce {
+    0% {
+        transform: scale(0.75) translateY(2px);
+    }
+    55% {
+        transform: scale(1.16) translateY(-3px);
+    }
+    100% {
+        transform: scale(1) translateY(0);
+    }
+}
+
 /* --- Button Component Standards --- */
 .btn-primary {
     display: inline-flex;
