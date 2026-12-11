@@ -1338,19 +1338,18 @@
     <!-- Processing Overlay -->
     <div id="loadingOverlay" class="loading-overlay loading-screen hidden">
         <div class="loading-card" role="status" aria-live="polite" aria-atomic="true">
-            <div class="loading-emblem" aria-hidden="true">
-                <div class="loading-leaf-mark">
-                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 4c-8 0-13 4-13 11 0 3 2 5 5 5 7 0 8-8 8-16Z"></path>
-                        <path d="M5 21c2-5 5-8 10-11"></path>
-                    </svg>
-                </div>
-            </div>
             <span class="loading-kicker">AGRISENSE AI <span aria-hidden="true">/</span> FIELD ANALYSIS</span>
-            <p id="loadingText" class="loading-caption">Processing Diagnostic Inference...</p>
+            <div class="loading-image-frame" aria-label="Uploaded crop image">
+                <img id="loadingImage" class="loading-image" alt="Uploaded crop specimen">
+                <span class="scan-corner scan-corner-tl"></span>
+                <span class="scan-corner scan-corner-tr"></span>
+                <span class="scan-corner scan-corner-bl"></span>
+                <span class="scan-corner scan-corner-br"></span>
+                <span class="white-dot-scanner" aria-hidden="true"></span>
+            </div>
             <div class="loading-progress" aria-hidden="true"><span></span></div>
-            <span class="loading-detail">Analyzing your crop signals</span>
+            <span id="loadingText" class="loading-detail">Scanning your crop image...</span>
+            <button type="button" class="loading-cancel" onclick="cancelDiseaseAnalysis()">Cancel</button>
         </div>
     </div>
 
