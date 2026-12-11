@@ -1,6 +1,7 @@
 """
 AgriSense AI Model Inference Handler
-Preprocesses plant leaf images and runs predictions using EfficientNetB0.
+Preprocesses plant leaf images, verifies leaf presence via lightweight YOLO ONNX,
+and runs disease predictions using EfficientNetB0.
 """
 import cv2
 import numpy as np
@@ -9,6 +10,11 @@ from PIL import Image
 import io
 import os
 from tensorflow.keras.applications.efficientnet import preprocess_input
+
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
 
 # Exactly mapped folder names in alphabetical order as used during training
 CLASS_NAMES = [
@@ -25,9 +31,27 @@ CLASS_NAMES = [
     "Yellow Leaf Curl Virus"
 ]
 
+# Plant leaf species labels from lightweight YOLOv8s-INT8 ONNX leaf detector
+LEAF_SPECIES_NAMES = [
+    "ginger", "banana", "tobacco", "ornamental", "rose", "soybean", "papaya",
+    "garlic", "raspberry", "mango", "cotton", "corn", "pomegranate", "strawberry",
+    "blueberry", "brinjal", "potato", "wheat", "olive", "rice", "lemon", "cabbage",
+    "guava", "chilli", "capsicum", "sunflower", "cherry", "cassava", "apple", "tea",
+    "sugarcane", "groundnut", "weed", "peach", "coffee", "cauliflower", "tomato",
+    "onion", "gram", "chiku", "jamun", "castor", "pea", "cucumber", "grape", "cardamom"
+]
+
+YOLO_LEAF_INPUT_SIZE = 640
+YOLO_LEAF_CONF_THRESHOLD = float(os.getenv("YOLO_LEAF_CONF_THRESHOLD", "0.30"))
+MIN_LEAF_GREEN_PERCENT = float(os.getenv("MIN_LEAF_GREEN_PERCENT", "2.5"))
+
 # Initialization
 MODEL = None
 MODEL_LOADED = False
+LEAF_DETECTOR = None
+LEAF_DETECTOR_LOADED = False
+LEAF_DETECTOR_INPUT = None
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SERVER_DIR = os.path.dirname(BASE_DIR)
 
@@ -37,6 +61,16 @@ CANDIDATE_PATHS = [
     os.path.join(BASE_DIR, 'model.h5'),
 ]
 MODEL_PATH = next((p for p in CANDIDATE_PATHS if os.path.exists(p)), CANDIDATE_PATHS[0])
+
+LEAF_DETECTOR_CANDIDATES = [
+    os.path.join(SERVER_DIR, 'models', 'leaf_detector.onnx'),
+    os.path.join(SERVER_DIR, 'leaf_detector.onnx'),
+    os.path.join(BASE_DIR, 'leaf_detector.onnx'),
+]
+LEAF_DETECTOR_PATH = next(
+    (p for p in LEAF_DETECTOR_CANDIDATES if os.path.exists(p)),
+    LEAF_DETECTOR_CANDIDATES[0]
+)
 
 def load_model():
     global MODEL, MODEL_LOADED
@@ -53,35 +87,162 @@ def load_model():
     else:
         print(f"WARNING: Model file {MODEL_PATH} not found.")
 
-# DO NOT call load_model() at import time — load lazily on first prediction
-# to avoid blocking gunicorn startup on Render.
+
+def load_leaf_detector():
+    """Lazy-load the lightweight INT8 ONNX YOLO leaf detector."""
+    global LEAF_DETECTOR, LEAF_DETECTOR_LOADED, LEAF_DETECTOR_INPUT
+    if LEAF_DETECTOR_LOADED:
+        return
+    LEAF_DETECTOR_LOADED = True
+
+    if ort is None:
+        print("WARNING: onnxruntime not installed; falling back to color-based leaf check.")
+        return
+
+    if not os.path.exists(LEAF_DETECTOR_PATH):
+        print(f"WARNING: Leaf detector file {LEAF_DETECTOR_PATH} not found.")
+        return
+
+    try:
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 2
+        opts.inter_op_num_threads = 1
+        opts.enable_cpu_mem_arena = False
+        LEAF_DETECTOR = ort.InferenceSession(
+            LEAF_DETECTOR_PATH,
+            sess_options=opts,
+            providers=["CPUExecutionProvider"],
+        )
+        LEAF_DETECTOR_INPUT = LEAF_DETECTOR.get_inputs()[0].name
+        print("--- [LOADED] Lightweight YOLO ONNX Leaf Detector ---")
+    except Exception as e:
+        print(f"Error loading YOLO leaf detector: {e}")
+        LEAF_DETECTOR = None
+
+# DO NOT call load_model() or load_leaf_detector() at import time — load lazily on first
+# prediction to avoid blocking gunicorn startup on Render.
+
+def _compute_green_percentage(image_bytes):
+    """Return (decode_ok, green_percentage) from HSV foliage color range."""
+    nparr = np.frombuffer(image_bytes, np.uint8)
+    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if img is None or img.size == 0:
+        return False, 0.0
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    lower_green = np.array([25, 30, 30])
+    upper_green = np.array([95, 255, 255])
+
+    mask = cv2.inRange(hsv, lower_green, upper_green)
+    green_pixels = cv2.countNonZero(mask)
+    total_pixels = img.shape[0] * img.shape[1]
+    green_percentage = (green_pixels / total_pixels) * 100.0 if total_pixels else 0.0
+    return True, float(green_percentage)
+
+
+def _preprocess_yolo_leaf(image_bytes):
+    """Prepare 640x640 RGB letterbox NCHW float32 tensor for YOLO ONNX."""
+    pil_img = Image.open(io.BytesIO(image_bytes))
+    if pil_img.mode in ("RGBA", "LA") or (pil_img.mode == "P" and "transparency" in pil_img.info):
+        bg = Image.new("RGB", pil_img.size, (255, 255, 255))
+        rgba = pil_img.convert("RGBA")
+        bg.paste(rgba, mask=rgba.split()[3])
+        rgb = np.array(bg)
+    else:
+        rgb = np.array(pil_img.convert("RGB"))
+
+    h, w = rgb.shape[:2]
+    scale = min(YOLO_LEAF_INPUT_SIZE / h, YOLO_LEAF_INPUT_SIZE / w)
+    nh = max(1, int(round(h * scale)))
+    nw = max(1, int(round(w * scale)))
+    resized = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_LINEAR)
+
+    canvas = np.full((YOLO_LEAF_INPUT_SIZE, YOLO_LEAF_INPUT_SIZE, 3), 114, dtype=np.uint8)
+    top = (YOLO_LEAF_INPUT_SIZE - nh) // 2
+    left = (YOLO_LEAF_INPUT_SIZE - nw) // 2
+    canvas[top:top + nh, left:left + nw] = resized
+
+    blob = canvas.astype(np.float32) / 255.0
+    return np.transpose(blob, (2, 0, 1))[None, ...]
+
+
+def detect_leaf_yolo(image_bytes):
+    """
+    Run lightweight YOLO ONNX inference to verify a leaf object is present.
+    Returns dict with available, is_leaf, confidence, label.
+    """
+    load_leaf_detector()
+    if LEAF_DETECTOR is None or LEAF_DETECTOR_INPUT is None:
+        return {"available": False, "is_leaf": None, "confidence": 0.0, "label": None}
+
+    blob = _preprocess_yolo_leaf(image_bytes)
+    output = LEAF_DETECTOR.run(None, {LEAF_DETECTOR_INPUT: blob})[0]
+    # Output shape: (1, 4 + num_classes, 8400)
+    preds = output[0]
+    boxes = preds[:4, :]
+    scores = preds[4:, :]
+
+    # Filter out degenerate tiny boxes (< 8px on 640 canvas)
+    valid_mask = (boxes[2, :] > 8.0) & (boxes[3, :] > 8.0)
+    if not np.any(valid_mask):
+        return {"available": True, "is_leaf": False, "confidence": 0.0, "label": None}
+
+    valid_scores = scores[:, valid_mask]
+    best_flat = int(np.argmax(valid_scores))
+    cls_id, box_col = divmod(best_flat, valid_scores.shape[1])
+    max_conf = float(valid_scores[cls_id, box_col])
+    label = LEAF_SPECIES_NAMES[cls_id] if cls_id < len(LEAF_SPECIES_NAMES) else "leaf"
+
+    return {
+        "available": True,
+        "is_leaf": max_conf >= YOLO_LEAF_CONF_THRESHOLD,
+        "confidence": round(max_conf, 4),
+        "label": label,
+    }
+
+
+def plant_check_details(image_bytes):
+    """
+    Stage 1: Leaf Verification combining lightweight YOLO ONNX detection
+    with a minimal organic foliage color sanity check.
+    Returns (is_plant, green_percentage, details_dict).
+    """
+    try:
+        decode_ok, green_percentage = _compute_green_percentage(image_bytes)
+        if not decode_ok:
+            return False, 0.0, {"method": "decode_failed", "yolo_confidence": 0.0}
+
+        yolo_result = detect_leaf_yolo(image_bytes)
+        if yolo_result["available"]:
+            is_leaf = bool(yolo_result["is_leaf"] and green_percentage >= MIN_LEAF_GREEN_PERCENT)
+            print(
+                f"YOLO Leaf Check: leaf={is_leaf}, yolo_conf={yolo_result['confidence']:.3f} "
+                f"({yolo_result['label']}), green={green_percentage:.1f}%"
+            )
+            return is_leaf, green_percentage, {
+                "method": "yolo_onnx",
+                "yolo_confidence": yolo_result["confidence"],
+                "yolo_label": yolo_result["label"],
+            }
+
+        # Fallback if ONNX detector is unavailable
+        print(f"Plant Check (HSV fallback): {green_percentage:.1f}% green detected.")
+        return green_percentage > 12.0, green_percentage, {
+            "method": "hsv_fallback",
+            "yolo_confidence": 0.0,
+        }
+    except Exception as e:
+        print(f"Plant Check Error: {e}")
+        return False, 0.0, {"method": "error", "yolo_confidence": 0.0}
+
 
 def plant_check(image_bytes):
     """
-    Stage 2: Organic Plant Verification (Green Pixel Check)
-    Refined with adaptive thresholds for different lighting.
+    Stage 1: Leaf Verification (YOLO ONNX + organic foliage sanity check).
+    Preserves the 2-tuple (is_plant, green_percentage) return signature.
     """
-    try:
-        nparr = np.frombuffer(image_bytes, np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        if img is None:
-            return False, 0.0
-
-        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-        
-        # Broad green range to capture various leaf shades
-        lower_green = np.array([25, 30, 30])
-        upper_green = np.array([95, 255, 255])
-
-        mask = cv2.inRange(hsv, lower_green, upper_green)
-        green_pixels = cv2.countNonZero(mask)
-        total_pixels = img.shape[0] * img.shape[1]
-        green_percentage = (green_pixels / total_pixels) * 100
-
-        print(f"Plant Check: {green_percentage:.1f}% green detected.")
-        return green_percentage > 12.0, green_percentage # Relaxed to 12%
-    except Exception:
-        return False, 0.0
+    is_plant, green_percentage, _ = plant_check_details(image_bytes)
+    return is_plant, green_percentage
 
 def preprocess_image(image):
     """

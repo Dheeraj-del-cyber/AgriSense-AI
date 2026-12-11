@@ -27,6 +27,7 @@ wheels/
 *.keras
 *.tflite
 *.onnx
+!server/models/leaf_detector.onnx
 
 # IDEs
 .vscode/
