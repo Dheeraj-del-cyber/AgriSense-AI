@@ -246,6 +246,61 @@ def get_moisture():
         "last_updated": iot_data.get("last_updated", "Never")
     })
 
+
+# ---------------------------------------------------------------
+# ESP32-CAM REMOTE FLASH CONTROL (Cloud Relay for Vercel <-> ESP32-CAM)
+# ---------------------------------------------------------------
+ESP32_CAM_TIMEOUT_SECONDS = 30
+
+esp32_cam_state = {
+    "flash": False,
+    "last_seen": 0.0,
+    "ip": "",
+}
+
+
+def _esp32_cam_is_online():
+    last_seen = esp32_cam_state.get("last_seen", 0.0)
+    return bool(last_seen and (time.time() - last_seen) <= ESP32_CAM_TIMEOUT_SECONDS)
+
+
+@app.route('/esp32_cam/flash', methods=['GET', 'POST'])
+def esp32_cam_flash():
+    if request.method == 'POST':
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or 'flash' not in data:
+            return jsonify({"error": "Missing 'flash' field"}), 400
+
+        raw_val = data['flash']
+        if isinstance(raw_val, bool):
+            flash_on = raw_val
+        elif isinstance(raw_val, (int, float)) and raw_val in (0, 1):
+            flash_on = bool(raw_val)
+        elif isinstance(raw_val, str) and raw_val.strip().lower() in ("true", "1", "on", "false", "0", "off"):
+            flash_on = raw_val.strip().lower() in ("true", "1", "on")
+        else:
+            return jsonify({"error": "Invalid 'flash' value; expected boolean"}), 400
+
+        esp32_cam_state["flash"] = flash_on
+        return jsonify({
+            "success": True,
+            "flash": esp32_cam_state["flash"],
+            "is_online": _esp32_cam_is_online(),
+            "ip": esp32_cam_state.get("ip", "")
+        })
+
+    if request.args.get("heartbeat") == "1":
+        esp32_cam_state["last_seen"] = time.time()
+        ip_param = (request.args.get("ip") or "").strip()
+        if ip_param:
+            esp32_cam_state["ip"] = ip_param[:64]
+
+    return jsonify({
+        "flash": bool(esp32_cam_state["flash"]),
+        "is_online": _esp32_cam_is_online(),
+        "ip": esp32_cam_state.get("ip", "")
+    })
+
 if __name__ == '__main__':
     # Threaded=True for responsiveness when running locally
     debug_mode = os.getenv('FLASK_DEBUG', '0') in ['1', 'true', 'True']

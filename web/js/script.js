@@ -5613,6 +5613,11 @@ const DetectFarm3D = {
     camHeadPivot: null,
     scanConeMat: null,
     ledMat: null,
+    flashBulbMat: null,
+    flashLight: null,
+    flashOn: false,
+    espOnline: false,
+    espPollTimer: null,
     plants: [],
     sweepBoostUntil: 0,
     orbit: {
@@ -5826,6 +5831,17 @@ function createDetectFarmScene(THREE) {
     statusLed.position.set(0.23, 0.1, 0.1);
     camUnit.add(statusLed);
 
+    // Onboard ESP32-CAM White Flash Emitter + Point Light (syncs with Flash ON / OFF)
+    const flashBulbMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+    const flashBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 14), flashBulbMat);
+    flashBulb.rotation.z = Math.PI / 2;
+    flashBulb.position.set(0.24, -0.08, -0.09);
+    camUnit.add(flashBulb);
+
+    const flashLight = new THREE.PointLight(0xfffbeb, 0, 7.5);
+    flashLight.position.set(0.35, -0.08, -0.09);
+    camUnit.add(flashLight);
+
     // Translucent scanning cone projecting from the camera lens down onto crops
     const scanConeGeo = new THREE.ConeGeometry(0.95, 2.35, 24, 1, true);
     const scanConeMat = new THREE.MeshBasicMaterial({
@@ -5847,6 +5863,8 @@ function createDetectFarmScene(THREE) {
     DetectFarm3D.camHeadPivot = camHeadPivot;
     DetectFarm3D.scanConeMat = scanConeMat;
     DetectFarm3D.ledMat = ledMat;
+    DetectFarm3D.flashBulbMat = flashBulbMat;
+    DetectFarm3D.flashLight = flashLight;
     DetectFarm3D.plants = plants;
 
     return scene;
@@ -5882,14 +5900,26 @@ function animateDetectFarm3D() {
         DetectFarm3D.camHeadPivot.rotation.y = Math.sin(now * panSpeed) * (isSweeping ? 1.55 : 1.05);
     }
 
-    // Pulse scan cone & status LED
+    // Pulse scan cone, status LED & ESP32-CAM 3D flash light
     if (DetectFarm3D.scanConeMat) {
-        DetectFarm3D.scanConeMat.opacity = isSweeping
-            ? 0.24 + 0.08 * Math.sin(now * 8)
-            : 0.11 + 0.04 * Math.sin(now * 2.8);
+        if (DetectFarm3D.flashOn) {
+            DetectFarm3D.scanConeMat.color.setHex(0xfef08a);
+            DetectFarm3D.scanConeMat.opacity = 0.28 + 0.04 * Math.sin(now * 4);
+        } else {
+            DetectFarm3D.scanConeMat.color.setHex(0x22c55e);
+            DetectFarm3D.scanConeMat.opacity = isSweeping
+                ? 0.24 + 0.08 * Math.sin(now * 8)
+                : 0.11 + 0.04 * Math.sin(now * 2.8);
+        }
     }
     if (DetectFarm3D.ledMat) {
         DetectFarm3D.ledMat.color.setHex(isSweeping ? 0x38bdf8 : 0x22c55e);
+    }
+    if (DetectFarm3D.flashBulbMat) {
+        DetectFarm3D.flashBulbMat.color.setHex(DetectFarm3D.flashOn ? 0xfffbeb : 0x64748b);
+    }
+    if (DetectFarm3D.flashLight) {
+        DetectFarm3D.flashLight.intensity = DetectFarm3D.flashOn ? 2.8 : 0;
     }
 
     // Gentle breeze sway on crop plants
@@ -5979,6 +6009,7 @@ function initDetectFarm3D() {
         DetectFarm3D.running = true;
         animateDetectFarm3D();
     }
+    startEsp32CamPolling();
 }
 
 function stopDetectFarm3D() {
@@ -5986,6 +6017,71 @@ function stopDetectFarm3D() {
     if (DetectFarm3D.rafId !== null) {
         cancelAnimationFrame(DetectFarm3D.rafId);
         DetectFarm3D.rafId = null;
+    }
+    stopEsp32CamPolling();
+}
+
+function updateEsp32FlashUI(flashOn, isOnline) {
+    DetectFarm3D.flashOn = Boolean(flashOn);
+    DetectFarm3D.espOnline = Boolean(isOnline);
+
+    const dot = document.getElementById('espCamStatusDot');
+    const text = document.getElementById('espCamStatusText');
+    const onBtn = document.getElementById('espFlashOnBtn');
+    const offBtn = document.getElementById('espFlashOffBtn');
+
+    if (dot) {
+        dot.classList.toggle('is-on', DetectFarm3D.flashOn);
+        dot.classList.toggle('is-online', DetectFarm3D.espOnline);
+    }
+    if (text) {
+        const stateLabel = DetectFarm3D.flashOn ? 'ON' : 'OFF';
+        const connLabel = DetectFarm3D.espOnline ? 'Online' : 'Standby';
+        text.textContent = `ESP32-CAM (${connLabel}) • Flash: ${stateLabel}`;
+    }
+    if (onBtn) onBtn.classList.toggle('is-active', DetectFarm3D.flashOn);
+    if (offBtn) offBtn.classList.toggle('is-active', !DetectFarm3D.flashOn);
+}
+
+async function pollEsp32CamState() {
+    if (!isDesktopDetectViewport() || AppState.currentScreen !== 'screenDiseaseDetect') return;
+    try {
+        const res = await fetch(`${API_BASE}/esp32_cam/flash`);
+        if (!res.ok) return;
+        const data = await res.json();
+        updateEsp32FlashUI(Boolean(data.flash), Boolean(data.is_online));
+    } catch (_) {}
+}
+
+function startEsp32CamPolling() {
+    pollEsp32CamState();
+    if (!DetectFarm3D.espPollTimer) {
+        DetectFarm3D.espPollTimer = setInterval(pollEsp32CamState, 4000);
+    }
+}
+
+function stopEsp32CamPolling() {
+    if (DetectFarm3D.espPollTimer) {
+        clearInterval(DetectFarm3D.espPollTimer);
+        DetectFarm3D.espPollTimer = null;
+    }
+}
+
+async function setEsp32CamFlash(enabled) {
+    const nextState = Boolean(enabled);
+    updateEsp32FlashUI(nextState, DetectFarm3D.espOnline);
+    try {
+        const res = await fetch(`${API_BASE}/esp32_cam/flash`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ flash: nextState })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            updateEsp32FlashUI(Boolean(data.flash), Boolean(data.is_online));
+        }
+    } catch (err) {
+        console.warn('ESP32-CAM flash request error:', err);
     }
 }
 
