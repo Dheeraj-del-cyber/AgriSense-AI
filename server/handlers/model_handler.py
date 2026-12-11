@@ -105,9 +105,10 @@ def load_leaf_detector():
 
     try:
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
+        opts.intra_op_num_threads = 0
         opts.inter_op_num_threads = 1
         opts.enable_cpu_mem_arena = False
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         LEAF_DETECTOR = ort.InferenceSession(
             LEAF_DETECTOR_PATH,
             sess_options=opts,
@@ -122,34 +123,44 @@ def load_leaf_detector():
 # DO NOT call load_model() or load_leaf_detector() at import time — load lazily on first
 # prediction to avoid blocking gunicorn startup on Render.
 
-def _compute_green_percentage(image_bytes):
-    """Return (decode_ok, green_percentage) from HSV foliage color range."""
-    nparr = np.frombuffer(image_bytes, np.uint8)
-    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    if img is None or img.size == 0:
-        return False, 0.0
-
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    lower_green = np.array([25, 30, 30])
-    upper_green = np.array([95, 255, 255])
-
-    mask = cv2.inRange(hsv, lower_green, upper_green)
-    green_pixels = cv2.countNonZero(mask)
-    total_pixels = img.shape[0] * img.shape[1]
-    green_percentage = (green_pixels / total_pixels) * 100.0 if total_pixels else 0.0
-    return True, float(green_percentage)
-
-
-def _preprocess_yolo_leaf(image_bytes):
-    """Prepare 640x640 RGB letterbox NCHW float32 tensor for YOLO ONNX."""
+def _decode_rgb_image(image_bytes):
+    """Decode uploaded image bytes once into an RGB uint8 numpy array."""
     pil_img = Image.open(io.BytesIO(image_bytes))
     if pil_img.mode in ("RGBA", "LA") or (pil_img.mode == "P" and "transparency" in pil_img.info):
         bg = Image.new("RGB", pil_img.size, (255, 255, 255))
         rgba = pil_img.convert("RGBA")
         bg.paste(rgba, mask=rgba.split()[3])
-        rgb = np.array(bg)
+        return np.array(bg)
+    return np.array(pil_img.convert("RGB"))
+
+
+def _compute_green_percentage(image_bytes, rgb=None):
+    """Return (decode_ok, green_percentage) from HSV foliage color range."""
+    if rgb is None:
+        nparr = np.frombuffer(image_bytes, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if img is None or img.size == 0:
+            return False, 0.0
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     else:
-        rgb = np.array(pil_img.convert("RGB"))
+        if rgb.size == 0:
+            return False, 0.0
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+
+    lower_green = np.array([25, 30, 30])
+    upper_green = np.array([95, 255, 255])
+
+    mask = cv2.inRange(hsv, lower_green, upper_green)
+    green_pixels = cv2.countNonZero(mask)
+    total_pixels = hsv.shape[0] * hsv.shape[1]
+    green_percentage = (green_pixels / total_pixels) * 100.0 if total_pixels else 0.0
+    return True, float(green_percentage)
+
+
+def _preprocess_yolo_leaf(image_bytes, rgb=None):
+    """Prepare 640x640 RGB letterbox NCHW float32 tensor for YOLO ONNX."""
+    if rgb is None:
+        rgb = _decode_rgb_image(image_bytes)
 
     h, w = rgb.shape[:2]
     scale = min(YOLO_LEAF_INPUT_SIZE / h, YOLO_LEAF_INPUT_SIZE / w)
@@ -166,7 +177,7 @@ def _preprocess_yolo_leaf(image_bytes):
     return np.transpose(blob, (2, 0, 1))[None, ...]
 
 
-def detect_leaf_yolo(image_bytes):
+def detect_leaf_yolo(image_bytes, rgb=None):
     """
     Run lightweight YOLO ONNX inference to verify a leaf object is present.
     Returns dict with available, is_leaf, confidence, label.
@@ -175,7 +186,7 @@ def detect_leaf_yolo(image_bytes):
     if LEAF_DETECTOR is None or LEAF_DETECTOR_INPUT is None:
         return {"available": False, "is_leaf": None, "confidence": 0.0, "label": None}
 
-    blob = _preprocess_yolo_leaf(image_bytes)
+    blob = _preprocess_yolo_leaf(image_bytes, rgb=rgb)
     output = LEAF_DETECTOR.run(None, {LEAF_DETECTOR_INPUT: blob})[0]
     # Output shape: (1, 4 + num_classes, 8400)
     preds = output[0]
@@ -208,11 +219,16 @@ def plant_check_details(image_bytes):
     Returns (is_plant, green_percentage, details_dict).
     """
     try:
-        decode_ok, green_percentage = _compute_green_percentage(image_bytes)
+        try:
+            rgb = _decode_rgb_image(image_bytes)
+        except Exception:
+            return False, 0.0, {"method": "decode_failed", "yolo_confidence": 0.0}
+
+        decode_ok, green_percentage = _compute_green_percentage(image_bytes, rgb=rgb)
         if not decode_ok:
             return False, 0.0, {"method": "decode_failed", "yolo_confidence": 0.0}
 
-        yolo_result = detect_leaf_yolo(image_bytes)
+        yolo_result = detect_leaf_yolo(image_bytes, rgb=rgb)
         if yolo_result["available"]:
             is_leaf = bool(yolo_result["is_leaf"] and green_percentage >= MIN_LEAF_GREEN_PERCENT)
             print(
@@ -274,7 +290,8 @@ def predict_image(image_bytes):
         all_probs = []
         for view in views:
             input_data = preprocess_image(view)
-            preds = MODEL.predict(input_data, verbose=0)[0]
+            # Direct call avoids Keras .predict() tf.data adapter overhead (~5x faster)
+            preds = MODEL(input_data, training=False).numpy()[0]
             all_probs.append(preds)
         
         # Average the predictions across all views

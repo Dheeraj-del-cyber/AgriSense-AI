@@ -827,6 +827,52 @@ async function profileApi(path, options = {}) {
 
 
 
+/* Resize large camera/gallery photos client-side for fast uploads without losing YOLO/CNN precision */
+function optimizeImageForScan(file, maxDim = 800, quality = 0.85) {
+    return new Promise((resolve) => {
+        if (!file || (file.size && file.size <= 160 * 1024)) {
+            resolve(file);
+            return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            try {
+                const maxSide = Math.max(img.naturalWidth || 0, img.naturalHeight || 0);
+                if (!maxSide || maxSide <= maxDim) {
+                    resolve(file);
+                    return;
+                }
+                const scale = maxDim / maxSide;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                canvas.toBlob((blob) => {
+                    if (blob && blob.size < file.size) {
+                        resolve(new File([blob], 'scan.jpg', { type: 'image/jpeg' }));
+                    } else {
+                        resolve(file);
+                    }
+                }, 'image/jpeg', quality);
+            } catch (_) {
+                resolve(file);
+            }
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve(file);
+        };
+        img.src = url;
+    });
+}
+
 /* Get image file — always use original file to preserve quality */
 function getCurrentImageFile() {
     return new Promise((resolve, reject) => {
@@ -1081,7 +1127,8 @@ async function analyzeImage() {
 
     showLoading('Analyzing crop health with AI...');
     try {
-        const file = await getCurrentImageFile();
+        const rawFile = await getCurrentImageFile();
+        const file = await optimizeImageForScan(rawFile);
         const fd = new FormData();
         fd.append('image', file);
 
