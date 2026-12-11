@@ -858,29 +858,19 @@
 
                 <!-- Right (Desktop Only): Interactive 3D Three.js Field & Cam Sensor Rig -->
                 <div class="detect-farm-panel" id="detectFarmPanel" aria-label="3D Field Camera Sensor Preview">
-                    <div class="detect-farm-topbar">
-                        <div class="detect-farm-badge">
-                            <span class="detect-farm-dot"></span>
-                            <span>3D FIELD NODE • CAM SENSOR</span>
-                        </div>
-                        <div class="detect-farm-actions">
-                            <button type="button" class="detect-farm-btn" id="detectCamSweepBtn" onclick="triggerDetectCamSweep()">
-                                Sweep Cam
-                            </button>
-                            <button type="button" class="detect-farm-btn detect-farm-btn-ghost" id="detectCamResetBtn" onclick="resetDetectFarmView()">
-                                Reset
-                            </button>
-                        </div>
+                    <div class="detect-farm-actions">
+                        <button type="button" class="detect-farm-btn" id="detectCamSweepBtn" onclick="triggerDetectCamSweep()">
+                            Sweep Cam
+                        </button>
+                        <button type="button" class="detect-farm-btn detect-farm-btn-ghost" id="detectCamResetBtn" onclick="resetDetectFarmView()">
+                            Reset
+                        </button>
                     </div>
                     <div class="detect-farm-canvas-wrap" id="detectFarm3DWrap">
                         <canvas id="detectFarmCanvas"></canvas>
                         <div class="detect-farm-fallback hidden" id="detectFarmFallback">
                             3D Farm Cam preview requires WebGL.
                         </div>
-                    </div>
-                    <div class="detect-farm-footer-bar">
-                        <span>Center Sensor Pole: Optical Leaf Cam</span>
-                        <span>Drag to rotate • Scroll to zoom</span>
                     </div>
                 </div>
             </div>
