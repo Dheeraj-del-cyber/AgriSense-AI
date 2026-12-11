@@ -1125,7 +1125,7 @@ async function analyzeImage() {
         return;
     }
 
-    showLoading('Analyzing crop health with AI...');
+    showLoading('Scanning your crop image...');
     try {
         const rawFile = await getCurrentImageFile();
         const file = await optimizeImageForScan(rawFile);
@@ -1136,7 +1136,12 @@ async function analyzeImage() {
         const plainLangName = AppState.currentLang === 'hi' ? 'Hindi' : AppState.currentLang === 'kn' ? 'Kannada' : 'English';
         fd.append('language', plainLangName);
 
-        const res = await fetch(`${API_BASE}/detect`, { method: 'POST', body: fd });
+        diseaseAnalysisController = new AbortController();
+        const res = await fetch(`${API_BASE}/detect`, {
+            method: 'POST',
+            body: fd,
+            signal: diseaseAnalysisController.signal
+        });
         const data = await res.json();
         hideLoading();
 
@@ -1157,6 +1162,7 @@ async function analyzeImage() {
         navigateTo('screenResult');
     } catch (err) {
         hideLoading();
+        if (err && err.name === 'AbortError') return;
         renderErrorResult('Server unreachable. Please check your connection and try again.');
     }
 }
@@ -1721,14 +1727,33 @@ function initVoiceAssistant() {
 
 
 /* --- Helpers --- */
+let diseaseAnalysisController = null;
+let loadingProgressTimer = null;
+
 function showLoading(txt) {
     const overlay = document.getElementById('loadingOverlay');
-    document.getElementById('loadingText').textContent = txt;
+    const preview = document.getElementById('imagePreview');
+    const loadingImage = document.getElementById('loadingImage');
+    if (preview && preview.src) loadingImage.src = preview.src;
+    document.getElementById('loadingText').textContent = txt || 'Scanning your crop image...';
     overlay.classList.remove('hidden');
 }
 
 function hideLoading() {
-    document.getElementById('loadingOverlay').classList.add('hidden');
+    if (loadingProgressTimer) {
+        clearInterval(loadingProgressTimer);
+        loadingProgressTimer = null;
+    }
+    setTimeout(() => {
+        document.getElementById('loadingOverlay').classList.add('hidden');
+        diseaseAnalysisController = null;
+    }, 180);
+}
+
+function cancelDiseaseAnalysis() {
+    if (diseaseAnalysisController) diseaseAnalysisController.abort();
+    diseaseAnalysisController = null;
+    hideLoading();
 }
 
 function renderDailyTip() {
@@ -3752,7 +3777,7 @@ async function fetchCropRecommendation() {
 
     const submitBtn = document.querySelector('#recommendForm button[type="submit"]');
     const oldBtnText = submitBtn.innerHTML;
-    submitBtn.innerHTML = "Analyzing Cultivar Suitability...";
+    submitBtn.innerHTML = "Analyzing...";
     submitBtn.disabled = true;
 
     try {
