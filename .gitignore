@@ -47,3 +47,6 @@ desktop.ini
 venv/
 ENV/
 server/instance/
+
+# Datasets
+leaf data/
