@@ -1,2 +1,2 @@
 # AgriSense AI Production Web Process
-web: cd server && gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+web: cd server && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120

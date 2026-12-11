@@ -1,15 +1,13 @@
 """
 AgriSense AI Model Inference Handler
 Preprocesses plant leaf images, verifies leaf presence via lightweight YOLO ONNX,
-and runs disease predictions using EfficientNetB0.
+and runs disease predictions using ONNX Runtime EfficientNetB0 (with optional Keras fallback).
 """
 import cv2
 import numpy as np
-import tensorflow as tf
 from PIL import Image
 import io
 import os
-from tensorflow.keras.applications.efficientnet import preprocess_input
 
 try:
     import onnxruntime as ort
@@ -48,12 +46,24 @@ MIN_LEAF_GREEN_PERCENT = float(os.getenv("MIN_LEAF_GREEN_PERCENT", "2.5"))
 # Initialization
 MODEL = None
 MODEL_LOADED = False
+MODEL_ONNX_SESSION = None
+MODEL_ONNX_INPUT = None
 LEAF_DETECTOR = None
 LEAF_DETECTOR_LOADED = False
 LEAF_DETECTOR_INPUT = None
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SERVER_DIR = os.path.dirname(BASE_DIR)
+
+ONNX_MODEL_CANDIDATES = [
+    os.path.join(SERVER_DIR, 'models', 'disease_classifier.onnx'),
+    os.path.join(SERVER_DIR, 'disease_classifier.onnx'),
+    os.path.join(BASE_DIR, 'disease_classifier.onnx'),
+]
+ONNX_MODEL_PATH = next(
+    (p for p in ONNX_MODEL_CANDIDATES if os.path.exists(p)),
+    ONNX_MODEL_CANDIDATES[0]
+)
 
 CANDIDATE_PATHS = [
     os.path.join(SERVER_DIR, 'models', 'model.h5'),
@@ -72,20 +82,48 @@ LEAF_DETECTOR_PATH = next(
     LEAF_DETECTOR_CANDIDATES[0]
 )
 
+
+def _create_ort_session(onnx_path):
+    """Create a low-memory CPU ONNX Runtime session shared across models."""
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 0
+    opts.inter_op_num_threads = 1
+    opts.enable_cpu_mem_arena = False
+    opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    session = ort.InferenceSession(
+        onnx_path,
+        sess_options=opts,
+        providers=["CPUExecutionProvider"],
+    )
+    return session, session.get_inputs()[0].name
+
+
 def load_model():
-    global MODEL, MODEL_LOADED
+    """Lazy-load EfficientNet disease classifier (ONNX primary to stay <120MB RAM)."""
+    global MODEL, MODEL_LOADED, MODEL_ONNX_SESSION, MODEL_ONNX_INPUT
     if MODEL_LOADED:
         return
     MODEL_LOADED = True
+
+    if ort is not None and os.path.exists(ONNX_MODEL_PATH):
+        try:
+            MODEL_ONNX_SESSION, MODEL_ONNX_INPUT = _create_ort_session(ONNX_MODEL_PATH)
+            print("--- [LOADED] EfficientNet ONNX Disease Classifier (<120MB RAM) ---")
+            return
+        except Exception as e:
+            print(f"Error loading ONNX disease model: {e}")
+            MODEL_ONNX_SESSION = None
+
     if os.path.exists(MODEL_PATH):
         try:
+            import tensorflow as tf
             MODEL = tf.keras.models.load_model(MODEL_PATH)
-            print("--- [LOADED] High-Accuracy EfficientNet Model ---")
+            print("--- [LOADED] High-Accuracy EfficientNet Keras Fallback ---")
         except Exception as e:
             print(f"Error loading model: {e}")
             MODEL = None
     else:
-        print(f"WARNING: Model file {MODEL_PATH} not found.")
+        print(f"WARNING: Model file {ONNX_MODEL_PATH} / {MODEL_PATH} not found.")
 
 
 def load_leaf_detector():
@@ -104,17 +142,7 @@ def load_leaf_detector():
         return
 
     try:
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 0
-        opts.inter_op_num_threads = 1
-        opts.enable_cpu_mem_arena = False
-        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        LEAF_DETECTOR = ort.InferenceSession(
-            LEAF_DETECTOR_PATH,
-            sess_options=opts,
-            providers=["CPUExecutionProvider"],
-        )
-        LEAF_DETECTOR_INPUT = LEAF_DETECTOR.get_inputs()[0].name
+        LEAF_DETECTOR, LEAF_DETECTOR_INPUT = _create_ort_session(LEAF_DETECTOR_PATH)
         print("--- [LOADED] Lightweight YOLO ONNX Leaf Detector ---")
     except Exception as e:
         print(f"Error loading YOLO leaf detector: {e}")
@@ -262,40 +290,31 @@ def plant_check(image_bytes):
 
 def preprocess_image(image):
     """
-    Core Preprocessing for a single PIL image object
+    Core Preprocessing for a single PIL image object.
+    EfficientNetB0 carries internal Rescaling, so float32 RGB [0, 255] is expected.
     """
     img = image.convert('RGB').resize((224, 224))
     img_array = np.array(img).astype(np.float32)
-    img_array = np.expand_dims(img_array, axis=0)
-    return preprocess_input(img_array)
+    return np.expand_dims(img_array, axis=0)
+
 
 def predict_image(image_bytes):
     """
-    Stage 4: CNN Prediction with TTA (Test-Time Augmentation)
-    Looks at the image from 3 different spatial perspectives for maximum accuracy.
+    Stage 4: Disease Prediction using ONNX EfficientNet (fallback to Keras if needed).
     """
-    # Lazy-load the model on first prediction
     load_model()
 
-    if MODEL is None:
+    if MODEL_ONNX_SESSION is None and MODEL is None:
         return {"error": "Model not found. Please train the model first."}
-    
+
     try:
-        # Load base image
         base_img = Image.open(io.BytesIO(image_bytes))
-        
-        # Disable TTA for cloud deployment to save RAM and speed up
-        views = [base_img]
-        
-        all_probs = []
-        for view in views:
-            input_data = preprocess_image(view)
-            # Direct call avoids Keras .predict() tf.data adapter overhead (~5x faster)
-            preds = MODEL(input_data, training=False).numpy()[0]
-            all_probs.append(preds)
-        
-        # Average the predictions across all views
-        avg_probs = np.mean(all_probs, axis=0)
+        input_data = preprocess_image(base_img)
+
+        if MODEL_ONNX_SESSION is not None:
+            avg_probs = MODEL_ONNX_SESSION.run(None, {MODEL_ONNX_INPUT: input_data})[0][0]
+        else:
+            avg_probs = MODEL(input_data, training=False).numpy()[0]
         class_idx = np.argmax(avg_probs)
         confidence = float(np.max(avg_probs) * 100)
         

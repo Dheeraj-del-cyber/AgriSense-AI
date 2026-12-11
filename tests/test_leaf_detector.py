@@ -56,3 +56,12 @@ class YoloLeafDetectorTests(unittest.TestCase):
         self.assertFalse(is_plant)
         self.assertEqual(green_pct, 0.0)
         self.assertEqual(details["method"], "decode_failed")
+
+    def test_onnx_disease_classifier_predicts_without_tensorflow(self):
+        sample_paths = glob.glob(os.path.join("data", "dataset_combined", "train", "Apple Scab", "*"))
+        if not sample_paths:
+            self.skipTest("Local training dataset not present")
+        with open(sorted(sample_paths)[0], "rb") as fp:
+            result = model_handler.predict_image(fp.read())
+        self.assertEqual(result.get("disease"), "Apple Scab")
+        self.assertGreater(result.get("confidence", 0.0), 90.0)
