@@ -595,22 +595,13 @@ ol {
     animation: navIconBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.nav-particle-layer {
+.nav-particle-canvas {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
     z-index: 1005;
-    overflow: hidden;
-}
-
-.nav-particle {
-    position: fixed;
-    top: 0;
-    left: 0;
-    border-radius: 999px;
-    pointer-events: none;
-    will-change: transform, opacity;
-    box-shadow: 0 0 6px rgba(34, 134, 83, 0.55);
 }
 
 @keyframes navBurstOut {
