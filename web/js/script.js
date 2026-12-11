@@ -228,7 +228,44 @@ const TRANSLATIONS = {
         recSoil: 'Soil Classification', recSeason: 'Agro-Climatic Season', recBtn: 'Continue',
         recResultTitle: 'Optimal Crop Selections', recReasoning: 'Farming Basics', recPrep: 'Soil Preparation',
         recEmpty: 'Specify regional coordinates, climate metrics, and soil taxonomy to compute optimal crop recommendations.', recLoading: 'Loading Field Specifications',
-        qaRecommend: 'Crop Planning', qaRecommendSub: 'Targeted cultivar selection'
+        qaRecommend: 'Crop Planning', qaRecommendSub: 'Targeted cultivar selection',
+        shopMarketTitle: 'Shop crop-care products',
+        shopMarketQueryLabel: 'Search products',
+        shopMarketQueryPlaceholder: 'Try neem insecticide or tomato blight fungicide',
+        shopMarketRetailerLabel: 'Marketplace',
+        shopMarketAmazon: 'Amazon', shopMarketFlipkart: 'Flipkart', shopMarketSearch: 'Search',
+        shopMarketSafety: 'Check crop labels and safety directions before use.',
+        shopMarketQueryRequired: 'Enter a crop, disease, or product to search.',
+        shopMarketFungicides: 'Fungicides', shopMarketInsecticides: 'Insecticides',
+        shopMarketBiofungicides: 'Biofungicides', shopMarketBactericides: 'Bactericides',
+        shopMarketPesticides: 'Crop protection', shopMarketWhitefly: 'Whitefly & aphids',
+        shopMarketSeedTreatment: 'Seed treatment', shopMarketFieldTools: 'Field tools',
+        shopMarketGardenGloves: 'Garden gloves',
+        shopKicker: 'PRECISION AGRI-STORE',
+        shopLocationDetecting: 'Detecting exact farm location...',
+        shopUpdateGps: 'Update GPS', shopRefreshGpsTitle: 'Refresh farm location',
+        shopCategoryCure: 'Crop disease treatment', shopCategoryOrganic: 'Bio & organic control',
+        shopCategoryNutrition: 'Plant nutrition & recovery', shopCategorySoil: 'Soil moisture care',
+        shopCategoryTools: 'Field tools', shopCategoryDisease: 'Disease care options',
+        shopDose: 'Dose', shopPriceSee: 'See price', shopPriceCheck: 'Check marketplace',
+        shopPricePer: 'Per', shopPhoto: 'Photo:',
+        shopFindAmazon: 'Find on Amazon', shopFindFlipkart: 'Find on Flipkart',
+        shopLoadMore: 'Load more products',
+        shopNoProductsTitle: 'No products found for this filter.',
+        shopNoProductsMessage: 'Try another crop or disease filter.',
+        shopResetFilters: 'Reset filters',
+        shopModalKicker: 'PRECISION DOSAGE CALCULATOR',
+        shopModalClose: 'Close modal', shopFarmArea: 'Farm field area (acres):',
+        shopAcres: 'Acres', shopRecommendedDosage: 'Recommended dosage:',
+        shopRequiredVolume: 'Required spray volume:', shopRequiredQuantity: 'Required quantity:',
+        shopEstimatedTotal: 'Estimated total (₹):', shopAvailableAt: 'Available at',
+        shopNearbyDealers: 'Kaveri Agro-Kendra & 8 nearby dealers',
+        shopWithinRadius: '(Within 12 km)',
+        shopExpressDelivery: 'Express delivery available to your farm within 24 hours.',
+        shopCancel: 'Cancel', shopConfirmOrder: 'Confirm order via local dealer',
+        shopLitres: 'Litres', shopDirectSoil: 'Direct soil incorporation',
+        shopPack: 'Pack', shopGram: 'g', shopKilogram: 'kg', shopMillilitre: 'ml', shopGramMillilitre: 'g/ml',
+        shopOrderAlert: '🎉 Order request placed successfully!\n\nProduct: {product}\nQuantity: {quantity} pack(s) for {acres} acre(s)\n\nNearest authorized center: Kaveri Agro-Kendra has reserved your stock.\nA rural dispatch agent will contact your mobile within 30 minutes for delivery.'
     },
     hi: {
         navHome: 'हब', navDetect: 'रोग पहचान', navCrops: 'फसलें', navScan: 'स्कैन शुरू करें', navShop: 'दुकान', shopTitle: 'स्मार्ट फसल फार्मेसी व स्टोर',
@@ -289,7 +326,46 @@ const TRANSLATIONS = {
         recSoil: 'मिट्टी का प्रकार', recSeason: 'ऋतु', recBtn: 'फसल योजना बनाएं',
         recResultTitle: 'अनुशंसित फसलें', recReasoning: 'कृषि तर्क', recPrep: 'खेत की तैयारी',
         recEmpty: 'खेत की मिट्टी और जलवायु विवरण दर्ज करके सर्वोत्तम फसलों की सिफारिश प्राप्त करें।',
-        qaRecommend: 'फसल योजना', qaRecommendSub: 'उत्कृष्ट फसल विकल्प'
+        qaRecommend: 'फसल योजना', qaRecommendSub: 'उत्कृष्ट फसल विकल्प',
+        shopMarketTitle: 'फसल सुरक्षा उत्पाद',
+        shopMarketQueryLabel: 'उत्पाद खोजें',
+        shopMarketQueryPlaceholder: 'नीम कीटनाशक या टमाटर झुलसा फफूंदनाशक खोजें',
+        shopMarketRetailerLabel: 'बाज़ार',
+        shopMarketAmazon: 'Amazon', shopMarketFlipkart: 'Flipkart', shopMarketSearch: 'खोजें',
+        shopMarketSafety: 'उपयोग से पहले फसल लेबल और सुरक्षा निर्देश पढ़ें।',
+        shopMarketQueryRequired: 'खोजने के लिए फसल, रोग या उत्पाद का नाम लिखें।',
+        shopMarketFungicides: 'फफूंदनाशक', shopMarketInsecticides: 'कीटनाशक',
+        shopMarketBiofungicides: 'जैव-फफूंदनाशक', shopMarketBactericides: 'जीवाणुनाशक',
+        shopMarketPesticides: 'फसल सुरक्षा', shopMarketWhitefly: 'सफेद मक्खी और माहू',
+        shopMarketSeedTreatment: 'बीज उपचार', shopMarketFieldTools: 'खेत के औज़ार',
+        shopMarketGardenGloves: 'बागवानी के दस्ताने',
+        shopKicker: 'कृषि उत्पाद दुकान',
+        shopLocationDetecting: 'खेत का स्थान खोजा जा रहा है...',
+        shopUpdateGps: 'स्थान अपडेट करें', shopRefreshGpsTitle: 'खेत का स्थान फिर से खोजें',
+        shopCategoryCure: 'फसल रोग उपचार', shopCategoryOrganic: 'जैविक नियंत्रण',
+        shopCategoryNutrition: 'पौधा पोषण और सुधार', shopCategorySoil: 'मिट्टी की नमी का संरक्षण',
+        shopCategoryTools: 'खेत के औज़ार', shopCategoryDisease: 'रोग नियंत्रण के विकल्प',
+        shopDose: 'खुराक', shopPriceSee: 'कीमत देखें', shopPriceCheck: 'बाज़ार में देखें',
+        shopPricePer: 'प्रति', shopPhoto: 'फोटो:',
+        shopFindAmazon: 'Amazon पर देखें', shopFindFlipkart: 'Flipkart पर देखें',
+        shopLoadMore: 'और उत्पाद देखें',
+        shopNoProductsTitle: 'इस फ़िल्टर में कोई उत्पाद नहीं मिला।',
+        shopNoProductsMessage: 'दूसरी फसल या रोग का फ़िल्टर चुनें।',
+        shopResetFilters: 'फ़िल्टर हटाएँ',
+        shopModalKicker: 'सटीक मात्रा कैलकुलेटर',
+        shopModalClose: 'विंडो बंद करें', shopFarmArea: 'खेत का क्षेत्रफल (एकड़):',
+        shopAcres: 'एकड़', shopRecommendedDosage: 'सुझाई गई मात्रा:',
+        shopRequiredVolume: 'छिड़काव के लिए पानी:',
+        shopRequiredQuantity: 'आवश्यक उत्पाद मात्रा:',
+        shopEstimatedTotal: 'अनुमानित कुल (₹):', shopAvailableAt: 'यहाँ उपलब्ध:',
+        shopNearbyDealers: 'कावेरी एग्रो-केंद्र और 8 नज़दीकी विक्रेता',
+        shopWithinRadius: '(12 किमी के भीतर)',
+        shopExpressDelivery: '24 घंटे के भीतर खेत तक एक्सप्रेस डिलीवरी।',
+        shopCancel: 'रद्द करें', shopConfirmOrder: 'स्थानीय विक्रेता से ऑर्डर की पुष्टि करें',
+        shopLitres: 'लीटर', shopDirectSoil: 'सीधे मिट्टी में मिलाएँ',
+        shopPack: 'पैक', shopGram: 'ग्राम', shopKilogram: 'किग्रा', shopMillilitre: 'मि.ली.',
+        shopGramMillilitre: 'ग्राम/मि.ली.',
+        shopOrderAlert: '🎉 ऑर्डर अनुरोध सफलतापूर्वक दर्ज हुआ!\n\nउत्पाद: {product}\nमात्रा: {acres} एकड़ के लिए {quantity} पैक\n\nनज़दीकी अधिकृत केंद्र: कावेरी एग्रो-केंद्र ने आपका स्टॉक रखा है।\nडिलीवरी के लिए ग्रामीण सेवा प्रतिनिधि 30 मिनट में आपके मोबाइल पर संपर्क करेंगे।'
     },
     kn: {
         navHome: 'ಹಬ್', navDetect: 'ರೋಗ ಪತ್ತೆ', navCrops: 'ಬೆಳೆಗಳು', navScan: 'ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಿ', navShop: 'ಅಂಗಡಿ', shopTitle: 'ಸ್ಮಾರ್ಟ್ ಬೆಳೆ ಔಷಧಾಲಯ ಮತ್ತು ಅಂಗಡಿ',
@@ -350,7 +426,46 @@ const TRANSLATIONS = {
         recSoil: 'ಮಣ್ಣಿನ ವಿಧ', recSeason: 'ಋತುಮಾನ', recBtn: 'ಬೆಳೆ ಯೋಜನೆ ರಚಿಸಿ',
         recResultTitle: 'ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆಗಳು', recReasoning: 'ಕೃಷಿ ಕಾರಣಗಳು', recPrep: 'ಭೂಮಿ ಸಿದ್ಧತೆ',
         recEmpty: 'ನಿಮ್ಮ ಮಣ್ಣು ಮತ್ತು ಹವಾಮಾನದ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ ಉತ್ತಮ ಬೆಳೆಯ ಶಿಫಾರಸು ಪಡೆಯಿರಿ.',
-        qaRecommend: 'ಬೆಳೆ ಯೋಜನೆ', qaRecommendSub: 'ಉತ್ತಮ ಬೆಳೆ ಆಯ್ಕೆಗಳು'
+        qaRecommend: 'ಬೆಳೆ ಯೋಜನೆ', qaRecommendSub: 'ಉತ್ತಮ ಬೆಳೆ ಆಯ್ಕೆಗಳು',
+        shopMarketTitle: 'ಬೆಳೆ ಸಂರಕ್ಷಣಾ ಉತ್ಪನ್ನಗಳು',
+        shopMarketQueryLabel: 'ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕಿ',
+        shopMarketQueryPlaceholder: 'ಬೇವಿನ ಕೀಟನಾಶಕ ಅಥವಾ ಟೊಮೇಟೊ ರೋಗದ ಶಿಲೀಂಧ್ರನಾಶಕ ಹುಡುಕಿ',
+        shopMarketRetailerLabel: 'ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್',
+        shopMarketAmazon: 'Amazon', shopMarketFlipkart: 'Flipkart', shopMarketSearch: 'ಹುಡುಕಿ',
+        shopMarketSafety: 'ಬಳಸುವ ಮೊದಲು ಬೆಳೆ ಲೇಬಲ್ ಮತ್ತು ಸುರಕ್ಷತಾ ಸೂಚನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.',
+        shopMarketQueryRequired: 'ಹುಡುಕಲು ಬೆಳೆ, ರೋಗ ಅಥವಾ ಉತ್ಪನ್ನದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
+        shopMarketFungicides: 'ಶಿಲೀಂಧ್ರನಾಶಕಗಳು', shopMarketInsecticides: 'ಕೀಟನಾಶಕಗಳು',
+        shopMarketBiofungicides: 'ಜೈವಿಕ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು', shopMarketBactericides: 'ಬ್ಯಾಕ್ಟೀರಿಯಾ ನಾಶಕಗಳು',
+        shopMarketPesticides: 'ಬೆಳೆ ಸಂರಕ್ಷಣೆ', shopMarketWhitefly: 'ಬಿಳಿ ನೊಣ ಮತ್ತು ಅಫಿಡ್',
+        shopMarketSeedTreatment: 'ಬೀಜ ಸಂಸ್ಕರಣೆ', shopMarketFieldTools: 'ಕೃಷಿ ಉಪಕರಣಗಳು',
+        shopMarketGardenGloves: 'ತೋಟಗಾರಿಕೆ ಕೈಗವಸುಗಳು',
+        shopKicker: 'ಕೃಷಿ ಉತ್ಪನ್ನಗಳ ಅಂಗಡಿ',
+        shopLocationDetecting: 'ಹೊಲದ ಸ್ಥಳವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತಿದೆ...',
+        shopUpdateGps: 'ಸ್ಥಳ ನವೀಕರಿಸಿ', shopRefreshGpsTitle: 'ಹೊಲದ ಸ್ಥಳವನ್ನು ಮತ್ತೆ ಹುಡುಕಿ',
+        shopCategoryCure: 'ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸೆ', shopCategoryOrganic: 'ಜೈವಿಕ ನಿಯಂತ್ರಣ',
+        shopCategoryNutrition: 'ಸಸ್ಯ ಪೋಷಣೆ ಮತ್ತು ಚೇತರಿಕೆ', shopCategorySoil: 'ಮಣ್ಣಿನ ತೇವಾಂಶ ಸಂರಕ್ಷಣೆ',
+        shopCategoryTools: 'ಕೃಷಿ ಉಪಕರಣಗಳು', shopCategoryDisease: 'ರೋಗ ನಿರ್ವಹಣೆಯ ಆಯ್ಕೆಗಳು',
+        shopDose: 'ಪ್ರಮಾಣ', shopPriceSee: 'ಬೆಲೆ ನೋಡಿ', shopPriceCheck: 'ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ನೋಡಿ',
+        shopPricePer: 'ಪ್ರತಿ', shopPhoto: 'ಚಿತ್ರ:',
+        shopFindAmazon: 'Amazon ನಲ್ಲಿ ನೋಡಿ', shopFindFlipkart: 'Flipkart ನಲ್ಲಿ ನೋಡಿ',
+        shopLoadMore: 'ಇನ್ನಷ್ಟು ಉತ್ಪನ್ನಗಳನ್ನು ನೋಡಿ',
+        shopNoProductsTitle: 'ಈ ಫಿಲ್ಟರ್‌ಗೆ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ.',
+        shopNoProductsMessage: 'ಬೇರೆ ಬೆಳೆ ಅಥವಾ ರೋಗದ ಫಿಲ್ಟರ್ ಆಯ್ಕೆಮಾಡಿ.',
+        shopResetFilters: 'ಫಿಲ್ಟರ್ ಮರುಹೊಂದಿಸಿ',
+        shopModalKicker: 'ನಿಖರ ಪ್ರಮಾಣ ಕ್ಯಾಲ್ಕುಲೇಟರ್',
+        shopModalClose: 'ವಿಂಡೋ ಮುಚ್ಚಿ', shopFarmArea: 'ಹೊಲದ ವಿಸ್ತೀರ್ಣ (ಎಕರೆ):',
+        shopAcres: 'ಎಕರೆ', shopRecommendedDosage: 'ಶಿಫಾರಸು ಮಾಡಿದ ಪ್ರಮಾಣ:',
+        shopRequiredVolume: 'ಸಿಂಪಡಣೆಗೆ ಬೇಕಾದ ನೀರು:',
+        shopRequiredQuantity: 'ಬೇಕಾದ ಉತ್ಪನ್ನದ ಪ್ರಮಾಣ:',
+        shopEstimatedTotal: 'ಅಂದಾಜು ಒಟ್ಟು (₹):', shopAvailableAt: 'ಲಭ್ಯವಿದೆ:',
+        shopNearbyDealers: 'ಕಾವೇರಿ ಅಗ್ರೋ-ಕೇಂದ್ರ ಮತ್ತು 8 ಹತ್ತಿರದ ಮಾರಾಟಗಾರರು',
+        shopWithinRadius: '(12 ಕಿ.ಮೀ. ಒಳಗೆ)',
+        shopExpressDelivery: '24 ಗಂಟೆಗಳೊಳಗೆ ನಿಮ್ಮ ಹೊಲಕ್ಕೆ ತ್ವರಿತ ವಿತರಣೆ.',
+        shopCancel: 'ರದ್ದುಮಾಡಿ', shopConfirmOrder: 'ಸ್ಥಳೀಯ ಮಾರಾಟಗಾರರ ಮೂಲಕ ಆರ್ಡರ್ ದೃಢಪಡಿಸಿ',
+        shopLitres: 'ಲೀಟರ್', shopDirectSoil: 'ನೇರವಾಗಿ ಮಣ್ಣಿನಲ್ಲಿ ಬೆರೆಸಿ',
+        shopPack: 'ಪ್ಯಾಕ್', shopGram: 'ಗ್ರಾಂ', shopKilogram: 'ಕೆ.ಜಿ.', shopMillilitre: 'ಮಿಲಿ',
+        shopGramMillilitre: 'ಗ್ರಾಂ/ಮಿಲಿ',
+        shopOrderAlert: '🎉 ಆರ್ಡರ್ ವಿನಂತಿ ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಿಸಲಾಗಿದೆ!\n\nಉತ್ಪನ್ನ: {product}\nಪ್ರಮಾಣ: {acres} ಎಕರೆಗೆ {quantity} ಪ್ಯಾಕ್\n\nಹತ್ತಿರದ ಅಧಿಕೃತ ಕೇಂದ್ರ: ಕಾವೇರಿ ಅಗ್ರೋ-ಕೇಂದ್ರವು ನಿಮ್ಮ ಸ್ಟಾಕ್ ಕಾಯ್ದಿರಿಸಿದೆ.\nವಿತರಣೆಗೆ ಗ್ರಾಮೀಣ ಪ್ರತಿನಿಧಿ 30 ನಿಮಿಷಗಳಲ್ಲಿ ನಿಮ್ಮ ಮೊಬೈಲ್‌ಗೆ ಕರೆಮಾಡುತ್ತಾರೆ.'
     }
 };
 
@@ -606,6 +721,17 @@ function setLanguage(lang) {
     AppState.currentLang = lang;
     localStorage.setItem('agri-lang', lang);
     applyLanguage(lang);
+    if (AppState.currentScreen === 'screenShop') renderSmartShop();
+    else renderShopMarketplaceCategories();
+    if (currentSelectedModalProduct) {
+        const modalProductName = document.getElementById('modalProductName');
+        if (modalProductName) {
+            modalProductName.textContent = `${getShopLocalizedProductName(currentSelectedModalProduct)} (${currentSelectedModalProduct.brand})`;
+        }
+        const modalDosageRate = document.getElementById('modalDosageRate');
+        if (modalDosageRate) modalDosageRate.textContent = getShopLocalizedDosage(currentSelectedModalProduct);
+        calculateDosageForModal();
+    }
     closeLangMenu();
     updateChatSystemPrompt(lang);
 
@@ -642,6 +768,16 @@ function applyLanguage(lang) {
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
         const key = el.getAttribute('data-i18n-placeholder');
         if (dict[key]) el.placeholder = dict[key];
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        const key = el.getAttribute('data-i18n-title');
+        if (dict[key]) el.title = dict[key];
+    });
+
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+        const key = el.getAttribute('data-i18n-aria-label');
+        if (dict[key]) el.setAttribute('aria-label', dict[key]);
     });
 
     // Update dynamic elements like chat input
@@ -4590,11 +4726,268 @@ const AGRI_PRODUCTS = [
         dosePerAcreGrams: 400,
         modeOfAction: 'Stimulates endogenous phytoalexins, boosting natural plant immune defense against spores.',
         dealerAvailability: 'Certified organic agro-dealers across Karnataka and Maharashtra'
+    },
+    {
+        id: 'prod_pruning_shears',
+        name: 'Bypass Pruning Shears',
+        brand: 'Garden Tools',
+        activeIngredient: 'Reusable hand pruner for removing affected leaves and stems',
+        image: 'assets/images/products/pruning_shears.jpg',
+        imageCredit: {
+            creator: 'Joe Wise',
+            source: 'https://commons.wikimedia.org/wiki/File:Pruning_Shears.jpg',
+            license: 'CC BY-SA 3.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/'
+        },
+        category: 'tools',
+        categoryLabel: 'Disease Management Tools',
+        typeTag: 'Remove affected plant growth',
+        diseases: ['all'],
+        crops: ['All Crops'],
+        severitySuitability: ['early', 'moderate', 'critical', 'preventive'],
+        climates: ['all'],
+        moistureNeed: 'any',
+        price: null,
+        packSize: 'Check marketplace price',
+        rating: 4.7,
+        purchaseOnly: true,
+        dealerAvailability: 'Compare current seller prices and availability'
+    },
+    {
+        id: 'prod_garden_gloves',
+        name: 'Garden Gloves for Field Work',
+        brand: 'Garden Tools',
+        activeIngredient: 'Reusable gloves for routine pruning and field inspection',
+        image: 'assets/images/products/garden_gloves.jpg',
+        imageCredit: {
+            creator: 'Shixart1985',
+            source: 'https://commons.wikimedia.org/wiki/File:A_hand_wearing_bright_floral_gardening_gloves.jpg',
+            license: 'CC BY 2.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
+        },
+        category: 'tools',
+        categoryLabel: 'Disease Management Tools',
+        typeTag: 'Routine crop inspection and pruning',
+        diseases: ['all'],
+        crops: ['All Crops'],
+        severitySuitability: ['early', 'moderate', 'critical', 'preventive'],
+        climates: ['all'],
+        moistureNeed: 'any',
+        price: null,
+        packSize: 'Check marketplace price',
+        rating: 4.6,
+        purchaseOnly: true,
+        dealerAvailability: 'Compare current seller prices and availability'
+    },
+    {
+        id: 'prod_late_blight_options',
+        name: 'Tomato Late Blight Control Options',
+        marketplaceQuery: 'tomato late blight fungicide options India',
+        brand: '',
+        activeIngredient: '',
+        image: 'assets/images/products/tomato_late_blight.jpg',
+        imageCredit: {
+            creator: 'Dwight Sipler',
+            source: 'https://commons.wikimedia.org/wiki/File:Late_blight_on_tomato_leaf_(7871756748).jpg',
+            license: 'CC BY 2.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
+        },
+        category: 'disease',
+        categoryLabel: 'Disease care options',
+        typeTag: 'Marketplace search for tomato late blight products',
+        diseases: ['late_blight'],
+        crops: ['Tomato', 'Potato'],
+        severitySuitability: ['early', 'moderate', 'critical', 'preventive'],
+        climates: ['all'],
+        moistureNeed: 'any',
+        price: null,
+        packSize: '',
+        rating: 4.7,
+        purchaseOnly: true,
+        dealerAvailability: 'Compare current seller listings'
+    },
+    {
+        id: 'prod_bacterial_blight_options',
+        name: 'Bacterial Leaf Blight Care Options',
+        marketplaceQuery: 'bacterial leaf blight control products crop India',
+        brand: '',
+        activeIngredient: '',
+        image: 'assets/images/products/bacterial_blight.jpg',
+        imageCredit: {
+            creator: 'Mitchell Loo / Scot Nelson',
+            source: 'https://commons.wikimedia.org/wiki/File:Panax_(Polyscias_guilfoylei)_Bacterial_leaf_blight,_caused_by_Xanthomonas_campestris_pv._hederae_(15428657671).jpg',
+            license: 'CC0',
+            licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/'
+        },
+        category: 'disease',
+        categoryLabel: 'Disease care options',
+        typeTag: 'Marketplace search for bacterial leaf blight products',
+        diseases: ['bacterial_blight'],
+        crops: ['Tomato', 'Rice', 'Cotton'],
+        severitySuitability: ['early', 'moderate', 'critical', 'preventive'],
+        climates: ['all'],
+        moistureNeed: 'any',
+        price: null,
+        packSize: '',
+        rating: 4.7,
+        purchaseOnly: true,
+        dealerAvailability: 'Compare current seller listings'
+    },
+    {
+        id: 'prod_aphid_options',
+        name: 'Aphid and Whitefly Control Options',
+        marketplaceQuery: 'aphid whitefly crop control products India',
+        brand: '',
+        activeIngredient: '',
+        image: 'assets/images/products/aphid_leaf.jpg',
+        imageCredit: {
+            creator: 'Alex Abair',
+            source: 'https://commons.wikimedia.org/wiki/File:Aphis_gossypii_252211071.jpg',
+            license: 'CC BY 4.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'
+        },
+        category: 'disease',
+        categoryLabel: 'Disease care options',
+        typeTag: 'Marketplace search for aphid and whitefly products',
+        diseases: ['yellow_curl'],
+        crops: ['Tomato', 'Chilli', 'Cotton'],
+        severitySuitability: ['early', 'moderate', 'critical', 'preventive'],
+        climates: ['all'],
+        moistureNeed: 'any',
+        price: null,
+        packSize: '',
+        rating: 4.7,
+        purchaseOnly: true,
+        dealerAvailability: 'Compare current seller listings'
     }
 ];
 
+const SHOP_PRODUCT_NAME_TRANSLATIONS = {
+    hi: {
+        prod_ridomil: 'रिडोमिल गोल्ड MZ 68 WG',
+        prod_amistar: 'एमिस्टार टॉप व्यापक-प्रभाव फफूंदनाशक',
+        prod_copper: 'ब्लिटॉक्स 50 WP कॉपर सुरक्षा',
+        prod_trichoderma: 'ट्राइको-बायो जैविक फफूंदनाशक',
+        prod_neem: 'नीमगार्ड 10,000 PPM अज़ाडिरैक्टिन',
+        prod_custodia: 'कस्टोडिया उपचारात्मक फफूंदनाशक',
+        prod_bio_npk: 'न्यूट्रीविगर पत्ती पोषण टॉनिक',
+        prod_hydrosmart: 'हाइड्रोस्मार्ट मिट्टी नमी संरक्षक',
+        prod_streptomycin: 'प्लांटोमाइसिन शुद्ध जीवाणुनाशक',
+        prod_seaweed: 'बायोज़ाइम समुद्री शैवाल जैव-उत्तेजक',
+        prod_pruning_shears: 'छंटाई कैंची',
+        prod_garden_gloves: 'खेत के काम के दस्ताने',
+        prod_late_blight_options: 'टमाटर के पछेती झुलसा उपचार के विकल्प',
+        prod_bacterial_blight_options: 'जीवाणु पत्ती झुलसा उपचार के विकल्प',
+        prod_aphid_options: 'माहू और सफेद मक्खी नियंत्रण विकल्प'
+    },
+    kn: {
+        prod_ridomil: 'ರಿಡೋಮಿಲ್ ಗೋಲ್ಡ್ MZ 68 WG',
+        prod_amistar: 'ಅಮಿಸ್ಟಾರ್ ಟಾಪ್ ವ್ಯಾಪಕ-ಪರಿಣಾಮದ ಶಿಲೀಂಧ್ರನಾಶಕ',
+        prod_copper: 'ಬ್ಲಿಟಾಕ್ಸ್ 50 WP ಕಾಪರ್ ರಕ್ಷಣೆ',
+        prod_trichoderma: 'ಟ್ರೈಕೋ-ಬಯೋ ಜೈವಿಕ ಶಿಲೀಂಧ್ರನಾಶಕ',
+        prod_neem: 'ನೀಮ್‌ಗಾರ್ಡ್ 10,000 PPM ಅಜಾಡಿರಾಕ್ಟಿನ್',
+        prod_custodia: 'ಕಸ್ಟೋಡಿಯಾ ಚಿಕಿತ್ಸಕ ಶಿಲೀಂಧ್ರನಾಶಕ',
+        prod_bio_npk: 'ನ್ಯೂಟ್ರಿವಿಗರ್ ಎಲೆ ಪೋಷಕ ಟಾನಿಕ್',
+        prod_hydrosmart: 'ಹೈಡ್ರೋಸ್ಮಾರ್ಟ್ ಮಣ್ಣಿನ ತೇವಾಂಶ ಸಂರಕ್ಷಕ',
+        prod_streptomycin: 'ಪ್ಲಾಂಟೊಮೈಸಿನ್ ಶುದ್ಧ ಬ್ಯಾಕ್ಟೀರಿಯಾ ನಾಶಕ',
+        prod_seaweed: 'ಬಯೋಜೈಮ್ ಕಡಲಕಳೆ ಜೈವಿಕ ಉತ್ತೇಜಕ',
+        prod_pruning_shears: 'ಸಸ್ಯ ಕತ್ತರಿಸುವ ಕತ್ತರಿ',
+        prod_garden_gloves: 'ಕೃಷಿ ಕೆಲಸದ ಕೈಗವಸುಗಳು',
+        prod_late_blight_options: 'ಟೊಮೇಟೊ ತಡ ರೋಗ ಚಿಕಿತ್ಸೆಯ ಆಯ್ಕೆಗಳು',
+        prod_bacterial_blight_options: 'ಬ್ಯಾಕ್ಟೀರಿಯಾ ಎಲೆ ಅಂಗಮಾರಿ ರೋಗದ ಚಿಕಿತ್ಸಾ ಆಯ್ಕೆಗಳು',
+        prod_aphid_options: 'ಗಿಡಹೇನು ಮತ್ತು ಬಿಳಿ ನೊಣ ನಿಯಂತ್ರಣ ಆಯ್ಕೆಗಳು'
+    }
+};
+
+const SHOP_PRODUCT_DOSAGE_TRANSLATIONS = {
+    hi: {
+        prod_ridomil: '2.5 ग्राम / लीटर पानी',
+        prod_amistar: '1.0 मि.ली. / लीटर पानी',
+        prod_copper: '3.0 ग्राम / लीटर पानी',
+        prod_trichoderma: '5.0 ग्राम / लीटर पानी (या मिट्टी में 2.5 किग्रा प्रति एकड़)',
+        prod_neem: '2.5 मि.ली. / लीटर पानी',
+        prod_custodia: '1.5 मि.ली. / लीटर पानी',
+        prod_bio_npk: '3.0 मि.ली. / लीटर पानी',
+        prod_hydrosmart: '1.0 किग्रा प्रति एकड़, जड़ क्षेत्र की मिट्टी में मिलाएँ',
+        prod_streptomycin: '0.5 ग्राम / लीटर पानी',
+        prod_seaweed: '2.0 मि.ली. / लीटर पानी'
+    },
+    kn: {
+        prod_ridomil: '2.5 ಗ್ರಾಂ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_amistar: '1.0 ಮಿಲಿ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_copper: '3.0 ಗ್ರಾಂ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_trichoderma: '5.0 ಗ್ರಾಂ / ಲೀಟರ್ ನೀರಿಗೆ (ಅಥವಾ ಮಣ್ಣಿಗೆ ಎಕರೆಗೆ 2.5 ಕೆ.ಜಿ.)',
+        prod_neem: '2.5 ಮಿಲಿ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_custodia: '1.5 ಮಿಲಿ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_bio_npk: '3.0 ಮಿಲಿ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_hydrosmart: '1.0 ಕೆ.ಜಿ. ಪ್ರತಿ ಎಕರೆಗೆ, ಬೇರುಗಳ ಸುತ್ತಲಿನ ಮಣ್ಣಿನಲ್ಲಿ ಬೆರೆಸಿ',
+        prod_streptomycin: '0.5 ಗ್ರಾಂ / ಲೀಟರ್ ನೀರಿಗೆ',
+        prod_seaweed: '2.0 ಮಿಲಿ / ಲೀಟರ್ ನೀರಿಗೆ'
+    }
+};
+
+function getShopLocalizedProductName(product) {
+    const languageProducts = SHOP_PRODUCT_NAME_TRANSLATIONS[AppState.currentLang] || {};
+    return languageProducts[product.id] || product.name;
+}
+
+function getShopLocalizedDosage(product) {
+    const languageProducts = SHOP_PRODUCT_DOSAGE_TRANSLATIONS[AppState.currentLang] || {};
+    return languageProducts[product.id] || product.dosageRate;
+}
+
+const SHOP_PRODUCT_CATEGORY_TRANSLATION_KEYS = {
+    cure: 'shopCategoryCure',
+    organic: 'shopCategoryOrganic',
+    nutrition: 'shopCategoryNutrition',
+    soil: 'shopCategorySoil',
+    tools: 'shopCategoryTools',
+    disease: 'shopCategoryDisease'
+};
+
+function getShopLocalizedProductCategory(product) {
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    const key = SHOP_PRODUCT_CATEGORY_TRANSLATION_KEYS[product.category];
+    return (key && dict[key]) || product.categoryLabel;
+}
+
 let currentShopCategory = 'all';
 let currentSelectedModalProduct = null;
+const SHOP_PRODUCTS_BATCH_SIZE = 6;
+let visibleShopProductsCount = SHOP_PRODUCTS_BATCH_SIZE;
+let shopProductsObserver = null;
+
+const SHOP_MARKETPLACE_CATEGORIES = [
+    { labelKey: 'shopMarketFungicides', query: 'agricultural fungicide for crop diseases', image: 'assets/images/products/ridomil_gold.jpg' },
+    { labelKey: 'shopMarketInsecticides', query: 'agricultural insecticide for crop pests', image: 'assets/images/products/neem_guard.jpg' },
+    { labelKey: 'shopMarketBiofungicides', query: 'biofungicide Trichoderma crop disease', image: 'assets/images/products/tricho_bio.jpg' },
+    { labelKey: 'shopMarketBactericides', query: 'agricultural bactericide crop disease', image: 'assets/images/products/plantomycin.jpg' },
+    { labelKey: 'shopMarketPesticides', query: 'agricultural pesticide crop protection India', image: 'assets/images/products/amistar_top.jpg' },
+    { labelKey: 'shopMarketWhitefly', query: 'whitefly aphid insecticide crop India', image: 'assets/images/products/neem_guard.jpg' },
+    { labelKey: 'shopMarketSeedTreatment', query: 'agricultural seed treatment fungicide', image: 'assets/images/products/tricho_bio.jpg' },
+    {
+        labelKey: 'shopMarketFieldTools',
+        query: 'garden pruning shears crop disease scouting',
+        image: 'assets/images/products/pruning_shears.jpg',
+        imageCredit: {
+            creator: 'Joe Wise',
+            source: 'https://commons.wikimedia.org/wiki/File:Pruning_Shears.jpg',
+            license: 'CC BY-SA 3.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/'
+        }
+    },
+    {
+        labelKey: 'shopMarketGardenGloves',
+        query: 'gardening gloves for crop field work',
+        image: 'assets/images/products/garden_gloves.jpg',
+        imageCredit: {
+            creator: 'Shixart1985',
+            source: 'https://commons.wikimedia.org/wiki/File:A_hand_wearing_bright_floral_gardening_gloves.jpg',
+            license: 'CC BY 2.0',
+            licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
+        }
+    }
+];
 
 function computeProductMatchScore(product, context) {
     let score = 55;
@@ -4779,14 +5172,163 @@ function fallbackLocation(note) {
     renderSmartShop();
 }
 
+function getShopMarketplaceUrl(product, marketplace) {
+    const productQuery = product.marketplaceQuery || `${product.name} ${product.brand || ''}`.trim();
+    const query = encodeURIComponent(productQuery);
+    const marketplaceSearchUrls = {
+        amazon: 'https://www.amazon.in/s?k=',
+        flipkart: 'https://www.flipkart.com/search?q='
+    };
+    const searchUrl = marketplaceSearchUrls[marketplace];
+    if (!searchUrl) throw new Error(`Unsupported shop marketplace: ${marketplace}`);
+    return `${searchUrl}${query}`;
+}
+
+function renderShopMarketplaceCategories() {
+    const container = document.getElementById('shopMarketplaceCategories');
+    if (!container) return;
+
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    container.innerHTML = SHOP_MARKETPLACE_CATEGORIES.map(category => {
+        const searchProduct = { name: category.query, brand: '' };
+        const label = dict[category.labelKey] || TRANSLATIONS.en[category.labelKey];
+        const imageCredit = category.imageCredit
+            ? `<small class="shop-marketplace-image-credit"><a href="${category.imageCredit.source}" target="_blank" rel="noopener noreferrer">${category.imageCredit.creator}</a> · <a href="${category.imageCredit.licenseUrl}" target="_blank" rel="noopener noreferrer">${category.imageCredit.license}</a></small>`
+            : '';
+        return `
+            <div class="shop-marketplace-category">
+                <img class="shop-marketplace-category-image" src="${category.image}" alt="" loading="lazy">
+                <div class="shop-marketplace-category-content">
+                    <strong>${label}</strong>
+                    <div class="shop-marketplace-category-links">
+                        <a class="shop-marketplace-link" href="${getShopMarketplaceUrl(searchProduct, 'amazon')}" target="_blank" rel="noopener noreferrer" aria-label="${dict.shopMarketAmazon}: ${label}">${dict.shopMarketAmazon}</a>
+                        <a class="shop-marketplace-link" href="${getShopMarketplaceUrl(searchProduct, 'flipkart')}" target="_blank" rel="noopener noreferrer" aria-label="${dict.shopMarketFlipkart}: ${label}">${dict.shopMarketFlipkart}</a>
+                    </div>
+                    ${imageCredit}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function searchShopMarketplace(event) {
+    event.preventDefault();
+
+    const queryInput = document.getElementById('shopMarketplaceQuery');
+    const marketplaceSelect = document.getElementById('shopMarketplaceChoice');
+    if (!queryInput || !marketplaceSelect) {
+        throw new Error('Shop marketplace search controls are unavailable.');
+    }
+
+    const query = queryInput.value.trim();
+    if (!query) {
+        const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+        queryInput.setCustomValidity(dict.shopMarketQueryRequired);
+        queryInput.reportValidity();
+        return;
+    }
+
+    window.open(
+        getShopMarketplaceUrl({ name: query, brand: '' }, marketplaceSelect.value),
+        '_blank',
+        'noopener,noreferrer'
+    );
+}
+
+function getShopMarketplaceActions(product) {
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    const productName = getShopLocalizedProductName(product);
+    const dosageButton = product.purchaseOnly
+        ? ''
+        : `<button type="button" class="btn-dosage-calc" onclick="openDosageModal('${product.id}')">${dict.shopDose}</button>`;
+
+    return `
+        <div class="product-marketplace-actions">
+            ${dosageButton}
+            <a class="shop-marketplace-link" href="${getShopMarketplaceUrl(product, 'amazon')}" target="_blank" rel="noopener noreferrer" aria-label="${dict.shopFindAmazon}: ${productName}">${dict.shopMarketAmazon}</a>
+            <a class="shop-marketplace-link" href="${getShopMarketplaceUrl(product, 'flipkart')}" target="_blank" rel="noopener noreferrer" aria-label="${dict.shopFindFlipkart}: ${productName}">${dict.shopMarketFlipkart}</a>
+        </div>
+    `;
+}
+
+function getLocalizedShopPackSize(packSize) {
+    const unitTranslations = {
+        en: { g: 'g', kg: 'kg', ml: 'ml', l: 'L' },
+        hi: { g: 'ग्राम', kg: 'किग्रा', ml: 'मि.ली.', l: 'ली.' },
+        kn: { g: 'ಗ್ರಾಂ', kg: 'ಕೆ.ಜಿ.', ml: 'ಮಿಲಿ', l: 'ಲೀ.' }
+    };
+    const units = unitTranslations[AppState.currentLang] || unitTranslations.en;
+    return packSize.replace(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/gi, (match, amount, unit) => {
+        return `${amount} ${units[unit.toLowerCase()] || unit}`;
+    });
+}
+
+function getShopPriceMarkup(product) {
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    if (product.price === null) {
+        return `
+            <span class="product-price-val">${dict.shopPriceSee}</span>
+            <span class="product-pack-size">${dict.shopPriceCheck}</span>
+        `;
+    }
+
+    return `
+        <span class="product-price-val">₹${product.price}</span>
+        <span class="product-pack-size">${dict.shopPricePer} ${getLocalizedShopPackSize(product.packSize)}</span>
+    `;
+}
+
+function getShopImageCreditMarkup(product) {
+    if (!product.imageCredit) return '';
+
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    return `
+        <small class="product-image-credit">
+            ${dict.shopPhoto} <a href="${product.imageCredit.source}" target="_blank" rel="noopener noreferrer">${product.imageCredit.creator}</a>
+            · <a href="${product.imageCredit.licenseUrl}" target="_blank" rel="noopener noreferrer">${product.imageCredit.license}</a>
+        </small>
+    `;
+}
+
 function applyLocationToShopUI(loc) {
     const nameEl = document.getElementById('shopLocationName');
     if (nameEl) nameEl.textContent = loc.name;
 }
 
+function disconnectShopProductsObserver() {
+    if (!shopProductsObserver) return;
+    shopProductsObserver.disconnect();
+    shopProductsObserver = null;
+}
+
+function observeShopProductsSentinel() {
+    const sentinel = document.getElementById('shopProductsSentinel');
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    shopProductsObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+            disconnectShopProductsObserver();
+            loadMoreShopProducts();
+        }
+    }, { rootMargin: '250px' });
+    shopProductsObserver.observe(sentinel);
+}
+
+function loadMoreShopProducts() {
+    visibleShopProductsCount = Math.min(
+        visibleShopProductsCount + SHOP_PRODUCTS_BATCH_SIZE,
+        AGRI_PRODUCTS.length
+    );
+    renderSmartShop();
+}
+
 function renderSmartShop() {
     const grid = document.getElementById('shopProductsGrid');
     if (!grid) return;
+
+    disconnectShopProductsObserver();
+    renderShopMarketplaceCategories();
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
 
     if (!userDetectedLocation && !isDetectingShopLocation) {
         detectUserShopLocation();
@@ -4816,30 +5358,34 @@ function renderSmartShop() {
     if (scoredProducts.length === 0) {
         grid.innerHTML = `
             <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; background: var(--surface); border-radius: var(--radius-lg); border: 1px dashed var(--border);">
-                <p style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">No products found for this specific filter combination.</p>
-                <p style="color: var(--text-muted); font-size: 0.9rem;">Try switching category to "All ML Prescriptions" or resetting disease focus.</p>
-                <button class="btn-primary" style="margin-top: 1rem;" onclick="resetShopFilters()">Reset Filters</button>
+                <p style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">${dict.shopNoProductsTitle}</p>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">${dict.shopNoProductsMessage}</p>
+                <button class="btn-primary" style="margin-top: 1rem;" onclick="resetShopFilters()">${dict.shopResetFilters}</button>
             </div>
         `;
         return;
     }
 
-    grid.innerHTML = scoredProducts.map((prod, idx) => {
+    const visibleProducts = scoredProducts.slice(0, visibleShopProductsCount);
+    grid.innerHTML = visibleProducts.map((prod, idx) => {
         const isTopMatch = idx === 0 && prod.score >= 85;
         const scoreClass = prod.score >= 88 ? 'match-high' : 'match-mid';
+        const productName = getShopLocalizedProductName(prod);
+        const productCategory = getShopLocalizedProductCategory(prod);
 
         if (prod.image) {
             return `
                 <div class="product-card product-card-split ${isTopMatch ? 'top-match' : ''}">
                     <div class="product-card-img-wrap">
                         <div class="product-badge-overlay"><span class="match-score-badge ${scoreClass}">${prod.score}%</span></div>
-                        <img src="${prod.image}" alt="${prod.name}" class="product-img" loading="lazy">
+                        <img src="${prod.image}" alt="${productName}" class="product-img" loading="lazy">
+                        ${getShopImageCreditMarkup(prod)}
                     </div>
 
                     <div class="product-card-bottom-info">
                         <div>
-                            <div class="category-tag">${prod.categoryLabel}</div>
-                            <h3 class="product-name" title="${prod.name}">${prod.name}</h3>
+                            <div class="category-tag">${productCategory}</div>
+                            <h3 class="product-name" title="${productName}">${productName}</h3>
                         </div>
 
                         <div class="product-card-footer">
@@ -4850,17 +5396,9 @@ function renderSmartShop() {
 
                             <div class="product-price-action-row">
                                 <div class="product-price-block">
-                                    <span class="product-price-val">₹${prod.price}</span>
-                                    <span class="product-pack-size">Per ${prod.packSize}</span>
+                                    ${getShopPriceMarkup(prod)}
                                 </div>
-                                <button type="button" class="btn-dosage-calc" onclick="openDosageModal('${prod.id}')">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                                        <path d="M16 10a4 4 0 0 1-8 0"></path>
-                                    </svg>
-                                    <span>Buy Now</span>
-                                </button>
+                                ${getShopMarketplaceActions(prod)}
                             </div>
                         </div>
                     </div>
@@ -4875,10 +5413,10 @@ function renderSmartShop() {
                         <span class="match-score-badge ${scoreClass}">
                             ${prod.score}%
                         </span>
-                        <span class="category-tag">${prod.categoryLabel}</span>
+                        <span class="category-tag">${productCategory}</span>
                     </div>
 
-                    <h3 class="product-name">${prod.name}</h3>
+                    <h3 class="product-name">${productName}</h3>
                 </div>
 
                 <div class="product-card-footer">
@@ -4889,33 +5427,36 @@ function renderSmartShop() {
 
                     <div class="product-price-action-row">
                         <div class="product-price-block">
-                            <span class="product-price-val">₹${prod.price}</span>
-                            <span class="product-pack-size">Per ${prod.packSize}</span>
+                            ${getShopPriceMarkup(prod)}
                         </div>
-                        <button type="button" class="btn-dosage-calc" onclick="openDosageModal('${prod.id}')">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                                <line x1="3" y1="6" x2="21" y2="6"></line>
-                                <path d="M16 10a4 4 0 0 1-8 0"></path>
-                            </svg>
-                            <span>Buy Now</span>
-                        </button>
+                        ${getShopMarketplaceActions(prod)}
                     </div>
                 </div>
             </div>
         `;
     }).join('');
+
+    if (visibleProducts.length < scoredProducts.length) {
+        grid.insertAdjacentHTML('beforeend', `
+            <div class="shop-products-sentinel" id="shopProductsSentinel">
+                <button type="button" class="btn-secondary" onclick="loadMoreShopProducts()">${dict.shopLoadMore}</button>
+            </div>
+        `);
+        observeShopProductsSentinel();
+    }
 }
 
 function applyShopFilters() {
     if (AppState.shopFilter) {
         AppState.shopFilter.fromScan = false;
     }
+    visibleShopProductsCount = SHOP_PRODUCTS_BATCH_SIZE;
     renderSmartShop();
 }
 
 function setShopCategory(cat, btn) {
     currentShopCategory = cat;
+    visibleShopProductsCount = SHOP_PRODUCTS_BATCH_SIZE;
     document.querySelectorAll('#shopCategoryPills .shop-pill').forEach(p => p.classList.remove('active'));
     if (btn) btn.classList.add('active');
     renderSmartShop();
@@ -4924,6 +5465,7 @@ function setShopCategory(cat, btn) {
 function resetShopFilters() {
     AppState.shopFilter = null;
     currentShopCategory = 'all';
+    visibleShopProductsCount = SHOP_PRODUCTS_BATCH_SIZE;
     document.querySelectorAll('#shopCategoryPills .shop-pill').forEach((p, idx) => {
         p.classList.toggle('active', idx === 0);
     });
@@ -4941,8 +5483,8 @@ function openDosageModal(productId) {
     const nameEl = document.getElementById('modalProductName');
     const rateEl = document.getElementById('modalDosageRate');
 
-    if (nameEl) nameEl.textContent = `${prod.name} (${prod.brand})`;
-    if (rateEl) rateEl.textContent = prod.dosageRate;
+    if (nameEl) nameEl.textContent = `${getShopLocalizedProductName(prod)} (${prod.brand})`;
+    if (rateEl) rateEl.textContent = getShopLocalizedDosage(prod);
 
     calculateDosageForModal();
 
@@ -4963,6 +5505,7 @@ function closeDosageModal() {
 function calculateDosageForModal() {
     if (!currentSelectedModalProduct) return;
 
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
     const acresInput = document.getElementById('farmAcresInput');
     const acres = acresInput ? Math.max(0.1, parseFloat(acresInput.value) || 1.0) : 1.0;
 
@@ -4971,12 +5514,17 @@ function calculateDosageForModal() {
     const priceEl = document.getElementById('modalTotalPrice');
 
     const totalWater = Math.round(acres * (currentSelectedModalProduct.sprayVolumePerAcre || 200));
-    if (waterVol) waterVol.textContent = totalWater > 0 ? `${totalWater} Litres` : 'Direct Soil Incorporation';
+    if (waterVol) waterVol.textContent = totalWater > 0 ? `${totalWater} ${dict.shopLitres}` : dict.shopDirectSoil;
 
     const packsNeeded = Math.max(1, Math.ceil(acres));
     const totalPrice = packsNeeded * currentSelectedModalProduct.price;
 
-    if (qtyEl) qtyEl.textContent = `${packsNeeded} Unit (${packsNeeded * 500 >= 1000 ? (packsNeeded * 0.5).toFixed(1) + ' kg' : (packsNeeded * 500) + ' g/ml'})`;
+    if (qtyEl) {
+        const quantity = packsNeeded * 500 >= 1000
+            ? `${(packsNeeded * 0.5).toFixed(1)} ${dict.shopKilogram}`
+            : `${packsNeeded * 500} ${dict.shopGramMillilitre}`;
+        qtyEl.textContent = `${packsNeeded} ${dict.shopPack} (${quantity})`;
+    }
     if (priceEl) priceEl.textContent = `₹${totalPrice.toLocaleString('en-IN')}`;
 }
 
@@ -4984,8 +5532,12 @@ function confirmShopOrder() {
     if (!currentSelectedModalProduct) return;
     const acresInput = document.getElementById('farmAcresInput');
     const acres = acresInput ? acresInput.value : '1.0';
-
-    alert(`🎉 Order Request Placed Successfully!\n\nProduct: ${currentSelectedModalProduct.name}\nQuantity: ${Math.ceil(acres)} pack(s) for ${acres} Acre(s)\n\nNearest Authorized Center: Kaveri Agro-Kendra has reserved your stock.\nA rural dispatch agent will contact your mobile within 30 minutes for delivery.`);
+    const dict = TRANSLATIONS[AppState.currentLang] || TRANSLATIONS.en;
+    const message = dict.shopOrderAlert
+        .replace('{product}', getShopLocalizedProductName(currentSelectedModalProduct))
+        .replace('{quantity}', String(Math.ceil(acres)))
+        .replace('{acres}', acres);
+    alert(message);
     closeDosageModal();
 }
 
