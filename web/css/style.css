@@ -7794,3 +7794,160 @@ body.mobile-home-fixed .farm-footer,
         line-height: 1 !important;
     }
 }
+
+
+/* ==========================================================================
+   DESKTOP-ONLY 3D THREE.JS FARM & CAM SENSOR PANEL (Detect Screen)
+   Mobile (< 769px) keeps detect-farm-panel hidden and layout completely untouched.
+   ========================================================================== */
+.detect-farm-panel {
+    display: none;
+}
+
+@media (min-width: 769px) {
+    #screenDiseaseDetect .detect-grid {
+        max-width: 1120px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 1.5rem;
+        align-items: stretch;
+    }
+
+    #screenDiseaseDetect .detect-main {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #screenDiseaseDetect .upload-drop-zone {
+        flex: 1 1 auto;
+    }
+
+    .detect-farm-panel {
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, #eff8f1 0%, #ffffff 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--sh-sm);
+        overflow: hidden;
+        min-height: 430px;
+        position: relative;
+    }
+
+    .detect-farm-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        background: rgba(255, 255, 255, 0.88);
+        border-bottom: 1px solid var(--border-subtle);
+        backdrop-filter: blur(6px);
+        z-index: 2;
+    }
+
+    .detect-farm-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--g-800);
+    }
+
+    .detect-farm-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #16a34a;
+        box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2);
+        animation: detectCamPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes detectCamPulse {
+        0%, 100% {
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+        }
+        50% {
+            box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.08);
+        }
+    }
+
+    .detect-farm-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .detect-farm-btn {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        background: var(--g-800);
+        color: #ffffff;
+        transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .detect-farm-btn:hover {
+        background: #14532d;
+        transform: translateY(-1px);
+    }
+
+    .detect-farm-btn-ghost {
+        background: var(--surface-subtle);
+        color: var(--text-secondary);
+        border: 1px solid var(--border);
+    }
+
+    .detect-farm-btn-ghost:hover {
+        background: var(--g-50);
+        color: var(--g-800);
+    }
+
+    .detect-farm-canvas-wrap {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 330px;
+        background: radial-gradient(circle at 50% 30%, #f4fbf5 0%, #dcefe1 100%);
+        cursor: grab;
+        user-select: none;
+        overflow: hidden;
+    }
+
+    .detect-farm-canvas-wrap:active {
+        cursor: grabbing;
+    }
+
+    #detectFarmCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .detect-farm-fallback {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        text-align: center;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+    }
+
+    .detect-farm-footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.65rem 1rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.9);
+        border-top: 1px solid var(--border-subtle);
+    }
+}

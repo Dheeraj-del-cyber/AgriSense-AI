@@ -526,6 +526,9 @@ function navigateTo(screenId) {
         if (typeof stopCamera === 'function') stopCamera();
         if (typeof stopInAreaCamera === 'function') stopInAreaCamera();
     }
+    if (AppState.currentScreen === 'screenDiseaseDetect' && screenId !== 'screenDiseaseDetect') {
+        if (typeof stopDetectFarm3D === 'function') stopDetectFarm3D();
+    }
 
     screens.forEach(s => {
         s.classList.remove('active', 'entering');
@@ -572,7 +575,10 @@ function navigateTo(screenId) {
     }
 
     // Sub-initializers
-    if (screenId === 'screenDiseaseDetect') initUploadZone();
+    if (screenId === 'screenDiseaseDetect') {
+        initUploadZone();
+        if (typeof initDetectFarm3D === 'function') initDetectFarm3D();
+    }
     if (screenId === 'screenIoT') startIoTMonioting();
     else stopIoTMonioting();
     if (screenId === 'screenShop') renderSmartShop();
@@ -5540,4 +5546,413 @@ function confirmShopOrder() {
     alert(message);
     closeDosageModal();
 }
+
+/* =====================================================
+   DESKTOP-ONLY 3D THREE.JS FARM + STICK CAM SENSOR
+   ===================================================== */
+const DetectFarm3D = {
+    initialized: false,
+    running: false,
+    rafId: null,
+    scene: null,
+    camera: null,
+    renderer: null,
+    camHeadPivot: null,
+    scanConeMat: null,
+    ledMat: null,
+    plants: [],
+    sweepBoostUntil: 0,
+    orbit: {
+        theta: 0.72,
+        phi: 0.96,
+        radius: 9.2,
+        targetTheta: 0.72,
+        targetPhi: 0.96,
+        targetRadius: 9.2,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+    }
+};
+
+function isDesktopDetectViewport() {
+    return window.innerWidth >= 769;
+}
+
+function createDetectFarmScene(THREE) {
+    const scene = new THREE.Scene();
+
+    // Soft sky + ambient hemisphere lighting
+    const hemiLight = new THREE.HemisphereLight(0xf2fff4, 0x4b3b2b, 0.95);
+    hemiLight.position.set(0, 12, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.15);
+    sunLight.position.set(6, 10, 6);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 30;
+    const d = 6;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Outer grass meadow slab
+    const grassGeo = new THREE.BoxGeometry(9.6, 0.35, 9.6);
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x5ca338, roughness: 0.92 });
+    const grassSlab = new THREE.Mesh(grassGeo, grassMat);
+    grassSlab.position.y = -0.35;
+    grassSlab.receiveShadow = true;
+    scene.add(grassSlab);
+
+    // Wooden farm border frame
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.85 });
+    const frameBorder = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.32, 7.2), frameMat);
+    frameBorder.position.y = -0.06;
+    frameBorder.receiveShadow = true;
+    frameBorder.castShadow = true;
+    scene.add(frameBorder);
+
+    // Dark rich soil bed
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b3222, roughness: 0.96 });
+    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.28, 6.7), soilMat);
+    soilBed.position.y = -0.01;
+    soilBed.receiveShadow = true;
+    scene.add(soilBed);
+
+    // Raised soil ridges (rows on left and right of center stick)
+    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x5b3d2a, roughness: 0.95 });
+    [-2.1, -1.05, 1.05, 2.1].forEach((xPos) => {
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 6.0), ridgeMat);
+        ridge.position.set(xPos, 0.14, 0);
+        ridge.receiveShadow = true;
+        ridge.castShadow = true;
+        scene.add(ridge);
+    });
+
+    // Helper to build a stylized crop plant
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.7 });
+    const leafMatMain = new THREE.MeshStandardMaterial({ color: 0x38a169, roughness: 0.65, side: THREE.DoubleSide });
+    const leafMatLight = new THREE.MeshStandardMaterial({ color: 0x48bb78, roughness: 0.6, side: THREE.DoubleSide });
+    const plants = [];
+
+    function makeCropPlant(x, z, scale = 1.0, phase = 0) {
+        const group = new THREE.Group();
+        group.position.set(x, 0.18, z);
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * scale, 0.05 * scale, 0.72 * scale, 8), stemMat);
+        stem.position.y = 0.36 * scale;
+        stem.castShadow = true;
+        group.add(stem);
+
+        for (let i = 0; i < 5; i++) {
+            const leafGeo = new THREE.SphereGeometry(0.24 * scale, 10, 8);
+            leafGeo.scale(1.4, 0.18, 0.72);
+            const leaf = new THREE.Mesh(leafGeo, i % 2 === 0 ? leafMatMain : leafMatLight);
+            const angle = (i * Math.PI * 2) / 5 + phase;
+            const height = (0.28 + i * 0.09) * scale;
+            leaf.position.set(Math.cos(angle) * 0.22 * scale, height, Math.sin(angle) * 0.22 * scale);
+            leaf.rotation.y = -angle;
+            leaf.rotation.z = -0.35;
+            leaf.castShadow = true;
+            group.add(leaf);
+        }
+
+        scene.add(group);
+        plants.push({ group, phase });
+    }
+
+    const rowXs = [-2.1, -1.05, 1.05, 2.1];
+    const rowZs = [-2.2, -1.1, 0, 1.1, 2.2];
+    rowXs.forEach((x, xi) => {
+        rowZs.forEach((z, zi) => {
+            makeCropPlant(x, z, 0.92 + ((xi + zi) % 3) * 0.11, xi * 0.8 + zi * 0.6);
+        });
+    });
+
+    // Center Stick + Camera Sensor Rig right in the middle (0, 0, 0)
+    const poleGroup = new THREE.Group();
+    poleGroup.position.set(0, 0.12, 0);
+
+    // Base anchor pad in the middle of the farm
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75, metalness: 0.15 });
+    const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.18, 16), concreteMat);
+    basePad.position.y = 0.09;
+    basePad.castShadow = true;
+    basePad.receiveShadow = true;
+    poleGroup.add(basePad);
+
+    // Vertical metallic stick / pole
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.72 });
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 3.15, 16), stickMat);
+    stick.position.y = 1.66;
+    stick.castShadow = true;
+    poleGroup.add(stick);
+
+    // Soil probe box clamped lower on the stick + cable into soil
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
+    const iotBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.24), darkMetal);
+    iotBox.position.set(0.14, 0.88, 0);
+    iotBox.castShadow = true;
+    poleGroup.add(iotBox);
+
+    const probeWire = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.85, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+    );
+    probeWire.position.set(0.14, 0.42, 0.05);
+    poleGroup.add(probeWire);
+
+    // Top mini solar cap on the stick
+    const solarFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.5), darkMetal);
+    solarFrame.position.set(0, 3.25, 0);
+    solarFrame.rotation.x = 0.24;
+    solarFrame.castShadow = true;
+    poleGroup.add(solarFrame);
+
+    const solarPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 0.02, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.4 })
+    );
+    solarPanel.position.set(0, 3.28, 0);
+    solarPanel.rotation.x = 0.24;
+    poleGroup.add(solarPanel);
+
+    // Mounting collar & panning Camera Sensor Head near top-mid of stick
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 16), darkMetal);
+    collar.position.y = 2.48;
+    poleGroup.add(collar);
+
+    const camHeadPivot = new THREE.Group();
+    camHeadPivot.position.set(0, 2.48, 0);
+
+    // Horizontal arm extending out from stick
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 10), stickMat);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(0.24, 0, 0);
+    arm.castShadow = true;
+    camHeadPivot.add(arm);
+
+    // Tilted optical camera sensor housing
+    const camUnit = new THREE.Group();
+    camUnit.position.set(0.48, -0.02, 0);
+    camUnit.rotation.z = -0.58; // Angled downward toward crop leaves
+
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.32), darkMetal);
+    camBody.castShadow = true;
+    camUnit.add(camBody);
+
+    const hood = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.06, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    );
+    hood.position.set(0.02, 0.16, 0);
+    camUnit.add(hood);
+
+    // Camera lens barrel + dark glass optics
+    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 18), stickMat);
+    lensRing.rotation.z = Math.PI / 2;
+    lensRing.position.set(0.26, 0, 0);
+    camUnit.add(lensRing);
+
+    const lensGlass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.16, 18),
+        new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.1, metalness: 0.9 })
+    );
+    lensGlass.rotation.z = Math.PI / 2;
+    lensGlass.position.set(0.27, 0, 0);
+    camUnit.add(lensGlass);
+
+    // Glowing active LED indicator on camera sensor
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), ledMat);
+    statusLed.position.set(0.23, 0.1, 0.1);
+    camUnit.add(statusLed);
+
+    // Translucent scanning cone projecting from the camera lens down onto crops
+    const scanConeGeo = new THREE.ConeGeometry(0.95, 2.35, 24, 1, true);
+    const scanConeMat = new THREE.MeshBasicMaterial({
+        color: 0x22c55e,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const scanCone = new THREE.Mesh(scanConeGeo, scanConeMat);
+    scanCone.rotation.z = -Math.PI / 2;
+    scanCone.position.set(1.45, 0, 0);
+    camUnit.add(scanCone);
+
+    camHeadPivot.add(camUnit);
+    poleGroup.add(camHeadPivot);
+    scene.add(poleGroup);
+
+    DetectFarm3D.camHeadPivot = camHeadPivot;
+    DetectFarm3D.scanConeMat = scanConeMat;
+    DetectFarm3D.ledMat = ledMat;
+    DetectFarm3D.plants = plants;
+
+    return scene;
+}
+
+function updateDetectFarmCamera() {
+    if (!DetectFarm3D.camera) return;
+    const o = DetectFarm3D.orbit;
+    o.theta += (o.targetTheta - o.theta) * 0.12;
+    o.phi += (o.targetPhi - o.phi) * 0.12;
+    o.radius += (o.targetRadius - o.radius) * 0.12;
+
+    const lookY = 1.15;
+    const x = o.radius * Math.sin(o.phi) * Math.cos(o.theta);
+    const y = lookY + o.radius * Math.cos(o.phi);
+    const z = o.radius * Math.sin(o.phi) * Math.sin(o.theta);
+    DetectFarm3D.camera.position.set(x, Math.max(1.2, y), z);
+    DetectFarm3D.camera.lookAt(0, lookY, 0);
+}
+
+function animateDetectFarm3D() {
+    if (!DetectFarm3D.running || !DetectFarm3D.renderer || !DetectFarm3D.scene || !DetectFarm3D.camera) {
+        DetectFarm3D.rafId = null;
+        return;
+    }
+
+    const now = performance.now() * 0.001;
+    const isSweeping = performance.now() < DetectFarm3D.sweepBoostUntil;
+
+    // Pan camera sensor stick head gently across the farm rows
+    if (DetectFarm3D.camHeadPivot) {
+        const panSpeed = isSweeping ? 2.4 : 0.7;
+        DetectFarm3D.camHeadPivot.rotation.y = Math.sin(now * panSpeed) * (isSweeping ? 1.55 : 1.05);
+    }
+
+    // Pulse scan cone & status LED
+    if (DetectFarm3D.scanConeMat) {
+        DetectFarm3D.scanConeMat.opacity = isSweeping
+            ? 0.24 + 0.08 * Math.sin(now * 8)
+            : 0.11 + 0.04 * Math.sin(now * 2.8);
+    }
+    if (DetectFarm3D.ledMat) {
+        DetectFarm3D.ledMat.color.setHex(isSweeping ? 0x38bdf8 : 0x22c55e);
+    }
+
+    // Gentle breeze sway on crop plants
+    for (let i = 0; i < DetectFarm3D.plants.length; i++) {
+        const item = DetectFarm3D.plants[i];
+        item.group.rotation.z = Math.sin(now * 1.6 + item.phase) * 0.04;
+        item.group.rotation.x = Math.cos(now * 1.2 + item.phase) * 0.025;
+    }
+
+    updateDetectFarmCamera();
+    DetectFarm3D.renderer.render(DetectFarm3D.scene, DetectFarm3D.camera);
+    DetectFarm3D.rafId = requestAnimationFrame(animateDetectFarm3D);
+}
+
+function resizeDetectFarm3D() {
+    const wrap = document.getElementById('detectFarm3DWrap');
+    if (!wrap || !DetectFarm3D.renderer || !DetectFarm3D.camera) return;
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    if (w > 0 && h > 0) {
+        DetectFarm3D.camera.aspect = w / h;
+        DetectFarm3D.camera.updateProjectionMatrix();
+        DetectFarm3D.renderer.setSize(w, h, false);
+    }
+}
+
+function initDetectFarm3D() {
+    if (!isDesktopDetectViewport()) return;
+    const wrap = document.getElementById('detectFarm3DWrap');
+    const canvas = document.getElementById('detectFarmCanvas');
+    const fallback = document.getElementById('detectFarmFallback');
+    if (!wrap || !canvas) return;
+
+    if (typeof window.THREE === 'undefined') {
+        if (fallback) fallback.classList.remove('hidden');
+        return;
+    }
+
+    if (!DetectFarm3D.initialized) {
+        try {
+            const THREE = window.THREE;
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            const camera = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
+            DetectFarm3D.renderer = renderer;
+            DetectFarm3D.camera = camera;
+            DetectFarm3D.scene = createDetectFarmScene(THREE);
+
+            // Pointer orbit & wheel zoom
+            wrap.addEventListener('pointerdown', (e) => {
+                DetectFarm3D.orbit.dragging = true;
+                DetectFarm3D.orbit.lastX = e.clientX;
+                DetectFarm3D.orbit.lastY = e.clientY;
+                wrap.setPointerCapture?.(e.pointerId);
+            });
+            wrap.addEventListener('pointermove', (e) => {
+                if (!DetectFarm3D.orbit.dragging) return;
+                const dx = e.clientX - DetectFarm3D.orbit.lastX;
+                const dy = e.clientY - DetectFarm3D.orbit.lastY;
+                DetectFarm3D.orbit.lastX = e.clientX;
+                DetectFarm3D.orbit.lastY = e.clientY;
+                DetectFarm3D.orbit.targetTheta += dx * 0.01;
+                DetectFarm3D.orbit.targetPhi = Math.max(0.35, Math.min(1.38, DetectFarm3D.orbit.targetPhi - dy * 0.008));
+            });
+            const endDrag = () => { DetectFarm3D.orbit.dragging = false; };
+            wrap.addEventListener('pointerup', endDrag);
+            wrap.addEventListener('pointercancel', endDrag);
+            wrap.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                DetectFarm3D.orbit.targetRadius = Math.max(5.5, Math.min(14, DetectFarm3D.orbit.targetRadius + e.deltaY * 0.005));
+            }, { passive: false });
+
+            DetectFarm3D.initialized = true;
+            if (fallback) fallback.classList.add('hidden');
+        } catch (err) {
+            console.warn('3D Farm preview unavailable:', err);
+            if (fallback) fallback.classList.remove('hidden');
+            return;
+        }
+    }
+
+    resizeDetectFarm3D();
+    if (!DetectFarm3D.running) {
+        DetectFarm3D.running = true;
+        animateDetectFarm3D();
+    }
+}
+
+function stopDetectFarm3D() {
+    DetectFarm3D.running = false;
+    if (DetectFarm3D.rafId !== null) {
+        cancelAnimationFrame(DetectFarm3D.rafId);
+        DetectFarm3D.rafId = null;
+    }
+}
+
+function triggerDetectCamSweep() {
+    DetectFarm3D.sweepBoostUntil = performance.now() + 3500;
+}
+
+function resetDetectFarmView() {
+    DetectFarm3D.orbit.targetTheta = 0.72;
+    DetectFarm3D.orbit.targetPhi = 0.96;
+    DetectFarm3D.orbit.targetRadius = 9.2;
+}
+
+window.addEventListener('resize', () => {
+    if (AppState.currentScreen !== 'screenDiseaseDetect') return;
+    if (isDesktopDetectViewport()) {
+        initDetectFarm3D();
+        resizeDetectFarm3D();
+    } else {
+        stopDetectFarm3D();
+    }
+});
 
