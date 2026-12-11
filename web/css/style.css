@@ -610,6 +610,7 @@ ol {
     border-radius: 999px;
     pointer-events: none;
     will-change: transform, opacity;
+    box-shadow: 0 0 6px rgba(34, 134, 83, 0.55);
 }
 
 @keyframes navBurstOut {

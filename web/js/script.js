@@ -504,70 +504,96 @@ function animateBottomNavTransition(fromEl, toEl) {
     const startY = fromRect.top + fromRect.height / 2;
     const endX = toRect.left + toRect.width / 2;
     const endY = toRect.top + toRect.height / 2;
-    const colors = ['#1b6e46', '#228653', '#34d399', '#48c99a', '#86efac'];
+    const colors = ['#1b6e46', '#228653', '#10b981', '#34d399', '#48c99a', '#86efac'];
 
-    // Radial burst particles from previous button
-    for (let i = 0; i < 10; i++) {
+    const spawnParticle = (x, y, size, color, keyframes, duration, easing) => {
         const p = document.createElement('span');
         p.className = 'nav-particle';
-        const size = 4 + Math.random() * 4;
         p.style.width = `${size}px`;
         p.style.height = `${size}px`;
-        p.style.background = colors[i % colors.length];
+        p.style.background = color;
         layer.appendChild(p);
-
-        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.45;
-        const dist = 16 + Math.random() * 22;
-        const ox = startX + (Math.random() - 0.5) * 18;
-        const oy = startY + (Math.random() - 0.5) * 12;
-        const tx = ox + Math.cos(angle) * dist;
-        const ty = oy + Math.sin(angle) * dist - 4;
-
-        const anim = p.animate([
-            { transform: `translate3d(${ox - size / 2}px, ${oy - size / 2}px, 0) scale(1)`, opacity: 0.95 },
-            { transform: `translate3d(${tx - size / 2}px, ${ty - size / 2}px, 0) scale(0.2)`, opacity: 0 }
-        ], {
-            duration: 280 + Math.random() * 90,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'forwards'
-        });
+        const anim = p.animate(keyframes, { duration, easing, fill: 'forwards' });
         anim.onfinish = () => p.remove();
+    };
+
+    // Wave 1: Dense radial burst from previous button (30 particles)
+    for (let i = 0; i < 30; i++) {
+        const size = 4 + Math.random() * 5;
+        const angle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.35;
+        const dist = 24 + Math.random() * 44;
+        const ox = startX + (Math.random() - 0.5) * 26;
+        const oy = startY + (Math.random() - 0.5) * 16;
+        const tx = ox + Math.cos(angle) * dist;
+        const ty = oy + Math.sin(angle) * dist - (10 + Math.random() * 18);
+
+        spawnParticle(
+            ox,
+            oy,
+            size,
+            colors[i % colors.length],
+            [
+                { transform: `translate3d(${ox - size / 2}px, ${oy - size / 2}px, 0) scale(1.1)`, opacity: 1 },
+                { transform: `translate3d(${tx - size / 2}px, ${ty - size / 2}px, 0) scale(0.2)`, opacity: 0 }
+            ],
+            380 + Math.random() * 160,
+            'cubic-bezier(0.22, 1, 0.36, 1)'
+        );
     }
 
-    // Traveling particles that burst out and stream to the newly clicked button
-    for (let i = 0; i < 8; i++) {
-        const p = document.createElement('span');
-        p.className = 'nav-particle';
-        const size = 4.5 + Math.random() * 3.5;
-        p.style.width = `${size}px`;
-        p.style.height = `${size}px`;
-        p.style.background = colors[(i + 1) % colors.length];
-        layer.appendChild(p);
+    // Wave 2: Jumping & multiplying particle stream toward the new button (45 + 45 = 90 particles)
+    for (let i = 0; i < 45; i++) {
+        const size = 4.5 + Math.random() * 4.5;
+        const color = colors[(i + 1) % colors.length];
+        const jumpHeight = 26 + Math.random() * 42;
+        const splitT = 0.35 + Math.random() * 0.25;
+        const midX = startX + (endX - startX) * splitT + (Math.random() - 0.5) * 34;
+        const midY = Math.min(startY, endY) - jumpHeight;
+        const finalX = endX + (Math.random() - 0.5) * 24;
+        const finalY = endY + (Math.random() - 0.5) * 16;
+        const dur = 340 + (i % 15) * 14 + Math.random() * 60;
 
-        const spreadX = (Math.random() - 0.5) * 26;
-        const spreadY = -10 - Math.random() * 18;
-        const midX = startX + (endX - startX) * 0.35 + spreadX;
-        const midY = startY + (endY - startY) * 0.35 + spreadY;
-        const finalX = endX + (Math.random() - 0.5) * 14;
-        const finalY = endY + (Math.random() - 0.5) * 10;
+        spawnParticle(
+            startX,
+            startY,
+            size,
+            color,
+            [
+                { transform: `translate3d(${startX - size / 2}px, ${startY - size / 2}px, 0) scale(0.9)`, opacity: 1 },
+                { transform: `translate3d(${midX - size / 2}px, ${midY - size / 2}px, 0) scale(1.3)`, opacity: 0.95, offset: 0.45 },
+                { transform: `translate3d(${finalX - size / 2}px, ${finalY - size / 2}px, 0) scale(0.25)`, opacity: 0 }
+            ],
+            dur,
+            'cubic-bezier(0.25, 0.8, 0.25, 1)'
+        );
 
-        const anim = p.animate([
-            { transform: `translate3d(${startX - size / 2}px, ${startY - size / 2}px, 0) scale(0.8)`, opacity: 0.95 },
-            { transform: `translate3d(${midX - size / 2}px, ${midY - size / 2}px, 0) scale(1.15)`, opacity: 0.9, offset: 0.45 },
-            { transform: `translate3d(${finalX - size / 2}px, ${finalY - size / 2}px, 0) scale(0.25)`, opacity: 0 }
-        ], {
-            duration: 210 + i * 12,
-            easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)',
-            fill: 'forwards'
-        });
-        anim.onfinish = () => p.remove();
+        // Secondary multiplied daughter particle splitting off mid-jump
+        const childSize = 3 + Math.random() * 3.5;
+        const childColor = colors[(i + 3) % colors.length];
+        const childEndX = finalX + (Math.random() - 0.5) * 36;
+        const childEndY = finalY - (8 + Math.random() * 26);
+
+        setTimeout(() => {
+            spawnParticle(
+                midX,
+                midY,
+                childSize,
+                childColor,
+                [
+                    { transform: `translate3d(${midX - childSize / 2}px, ${midY - childSize / 2}px, 0) scale(1.2)`, opacity: 0.95 },
+                    { transform: `translate3d(${childEndX - childSize / 2}px, ${childEndY - childSize / 2}px, 0) scale(0.15)`, opacity: 0 }
+                ],
+                260 + Math.random() * 120,
+                'cubic-bezier(0.22, 1, 0.36, 1)'
+            );
+        }, 90 + (i % 10) * 12);
     }
 
     _bottomNavArrivalTimer = setTimeout(() => {
         toEl.classList.add('active', 'nav-arrive-pop');
         setTimeout(() => toEl.classList.remove('nav-arrive-pop'), 380);
         _bottomNavArrivalTimer = null;
-    }, 130);
+    }, 210);
 }
 
 function goBackFromResult() {
