@@ -376,7 +376,7 @@ def get_agricultural_guidance(disease_name, crop_type="plant", moisture=None, la
     prompt = f"""A farmer has a {crop_type} plant with '{disease_name}'. 
 {moisture_context}
 
-Provide an expert agricultural treatment plan in JSON format with these exact keys:
+Provide a concise, actionable agricultural treatment plan in JSON format with these exact keys (2 short bullet strings per key):
 - 'recovery': list of strings (quick recovery steps)
 - 'organic': list of strings (organic/sustainable cures)
 - 'chemical': list of strings (recommended chemical solutions)
@@ -388,11 +388,11 @@ CRITICAL: You MUST respond in {language}. All values in the JSON output MUST be 
     payload = {
         "model": GROQ_MODEL,
         "messages": [
-            {"role": "system", "content": "You are a professional agronomist. Output ONLY valid JSON."},
+            {"role": "system", "content": "You are a professional agronomist. Output ONLY valid concise JSON."},
             {"role": "user", "content": prompt}
         ],
         "temperature": 0.4,
-        "max_tokens": 800,
+        "max_tokens": 450,
         "response_format": { "type": "json_object" }
     }
 

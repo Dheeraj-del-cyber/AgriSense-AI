@@ -71,13 +71,15 @@ def detect():
     img_bytes = file.read()
 
     # -------------------------------------------------------------
-    # STAGE 1: PLANT CHECK (Green Pixel Check)
+    # STAGE 1: PLANT LEAF CHECK (Lightweight YOLO ONNX + Color Guard)
     # -------------------------------------------------------------
-    is_plant, green_percentage = model_handler.plant_check(img_bytes)
+    is_plant, green_percentage, leaf_check = model_handler.plant_check_details(img_bytes)
     if not is_plant:
         return jsonify({
             "error": "Invalid image. Please upload a clear plant leaf image",
-            "green_percentage": round(green_percentage, 2)
+            "green_percentage": round(green_percentage, 2),
+            "leaf_confidence": round(leaf_check.get("yolo_confidence", 0.0) * 100, 2),
+            "detector": leaf_check.get("method", "unknown")
         }), 400
 
     # -------------------------------------------------------------

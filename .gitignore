@@ -27,6 +27,8 @@ wheels/
 *.keras
 *.tflite
 *.onnx
+!server/models/leaf_detector.onnx
+!server/models/disease_classifier.onnx
 
 # IDEs
 .vscode/
