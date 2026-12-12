@@ -26,6 +26,17 @@
 
 <body>
 
+    <div class="field-alert-notification" id="fieldAlertNotification" role="alert" aria-live="assertive"
+        aria-atomic="true" hidden>
+        <span class="field-alert-icon" aria-hidden="true">!</span>
+        <div class="field-alert-copy">
+            <strong>Disease risk detected</strong>
+            <span id="fieldAlertMessage">A red-zone area is expected to contain diseased crops. Check it out quickly.</span>
+        </div>
+        <button type="button" class="field-alert-close" aria-label="Dismiss alert"
+            onclick="dismissDetectRedZoneAlert()">×</button>
+    </div>
+
     <!-- Header Navigation -->
     <nav class="navbar" id="navbar">
         <div class="container nav-container">
