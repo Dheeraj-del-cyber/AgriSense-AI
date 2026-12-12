@@ -5629,6 +5629,11 @@ const DetectFarm3D = {
     plants: [],
     motes: null,
     sweepBoostUntil: 0,
+    camYaw: 0,
+    camPauseUntil: 0,
+    lastPausedZone: null,
+    lastAnimMs: 0,
+    audioCtx: null,
     orbit: {
         theta: 0.74,
         phi: 1.04,
@@ -6231,19 +6236,19 @@ function createDetectFarmScene(THREE) {
     flashLight.position.set(0.4, -0.09, -0.1);
     camUnit.add(flashLight);
 
-    // Longer soft gradient scanning cone reaching down over the expanded farm
-    const scanConeGeo = new THREE.ConeGeometry(1.45, 4.15, 32, 1, true);
+    // Wide soft-gradient scanning beam (narrow apex at lens, wide flood over crops)
+    const scanConeGeo = new THREE.ConeGeometry(2.45, 4.6, 36, 1, true);
     const scanConeMat = new THREE.MeshBasicMaterial({
         color: 0x34d399,
         alphaMap: scanAlphaTex,
         transparent: true,
-        opacity: 0.18,
+        opacity: 0.2,
         side: THREE.DoubleSide,
         depthWrite: false
     });
     const scanCone = new THREE.Mesh(scanConeGeo, scanConeMat);
-    scanCone.rotation.z = -Math.PI / 2;
-    scanCone.position.set(2.35, 0, 0);
+    scanCone.rotation.z = Math.PI / 2;
+    scanCone.position.set(2.65, 0, 0);
     camUnit.add(scanCone);
 
     camHeadPivot.add(camUnit);
@@ -6302,25 +6307,80 @@ function updateDetectFarmCamera() {
     DetectFarm3D.camera.lookAt(0, lookY, 0);
 }
 
+function unlockDetectFarmAudio() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!DetectFarm3D.audioCtx) {
+            DetectFarm3D.audioCtx = new AudioCtx();
+        }
+        if (DetectFarm3D.audioCtx.state === 'suspended') {
+            DetectFarm3D.audioCtx.resume().catch(() => {});
+        }
+    } catch (_) {}
+}
+
+function playDetectZoneBeep(zone) {
+    try {
+        const ctx = DetectFarm3D.audioCtx;
+        if (!ctx || ctx.state !== 'running') return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(zone === 'red' ? 880 : 620, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(zone === 'red' ? 0.065 : 0.05, ctx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.13);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+    } catch (_) {}
+}
+
 function animateDetectFarm3D() {
     if (!DetectFarm3D.running || !DetectFarm3D.renderer || !DetectFarm3D.scene || !DetectFarm3D.camera) {
         DetectFarm3D.rafId = null;
         return;
     }
 
-    const now = performance.now() * 0.001;
-    const isSweeping = performance.now() < DetectFarm3D.sweepBoostUntil;
+    const nowMs = performance.now();
+    const now = nowMs * 0.001;
+    const dt = DetectFarm3D.lastAnimMs ? Math.min(0.1, (nowMs - DetectFarm3D.lastAnimMs) * 0.001) : 0.016;
+    DetectFarm3D.lastAnimMs = nowMs;
+    const isSweeping = nowMs < DetectFarm3D.sweepBoostUntil;
 
-    // Pan camera sensor head across the entire 360° farm and detect red/yellow zones
+    // Pan camera 360° across the farm; pause 2s & beep when facing red or yellow zone
     let scanningZone = 'healthy';
     if (DetectFarm3D.camHeadPivot) {
-        const panSpeed = isSweeping ? 1.85 : 0.45;
-        const yaw = Math.sin(now * panSpeed) * Math.PI;
+        if (nowMs >= DetectFarm3D.camPauseUntil) {
+            const panSpeed = isSweeping ? 1.85 : 0.72;
+            DetectFarm3D.camYaw = (DetectFarm3D.camYaw + dt * panSpeed) % (Math.PI * 2);
+
+            const redDiff = Math.abs(Math.atan2(Math.sin(DetectFarm3D.camYaw - DetectFarm3D.redZoneAngle), Math.cos(DetectFarm3D.camYaw - DetectFarm3D.redZoneAngle)));
+            const yellowDiff = Math.abs(Math.atan2(Math.sin(DetectFarm3D.camYaw - DetectFarm3D.yellowZoneAngle), Math.cos(DetectFarm3D.camYaw - DetectFarm3D.yellowZoneAngle)));
+
+            if (redDiff < 0.12 && DetectFarm3D.lastPausedZone !== 'red') {
+                DetectFarm3D.camYaw = DetectFarm3D.redZoneAngle;
+                DetectFarm3D.camPauseUntil = nowMs + 2000;
+                DetectFarm3D.lastPausedZone = 'red';
+                playDetectZoneBeep('red');
+            } else if (yellowDiff < 0.12 && DetectFarm3D.lastPausedZone !== 'yellow') {
+                DetectFarm3D.camYaw = DetectFarm3D.yellowZoneAngle;
+                DetectFarm3D.camPauseUntil = nowMs + 2000;
+                DetectFarm3D.lastPausedZone = 'yellow';
+                playDetectZoneBeep('yellow');
+            } else if (redDiff > 0.35 && yellowDiff > 0.35) {
+                DetectFarm3D.lastPausedZone = null;
+            }
+        }
+
+        const yaw = DetectFarm3D.camYaw;
         DetectFarm3D.camHeadPivot.rotation.y = yaw;
-        const redDiff = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
-        const yellowDiff = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
-        if (redDiff < 0.58) scanningZone = 'red';
-        else if (yellowDiff < 0.58) scanningZone = 'yellow';
+        const redDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
+        const yellowDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
+        if (redDiffNow < 0.45) scanningZone = 'red';
+        else if (yellowDiffNow < 0.45) scanningZone = 'yellow';
     }
 
     // Pulse scan cone, status LED & ESP32-CAM 3D flash light (red=diseased, amber=stressed, yellow=flash, green=healthy)
@@ -6428,8 +6488,9 @@ function initDetectFarm3D() {
             DetectFarm3D.camera = camera;
             DetectFarm3D.scene = createDetectFarmScene(THREE);
 
-            // Pointer orbit & wheel zoom
+            // Pointer orbit & wheel zoom + unlock audio on first user interaction
             wrap.addEventListener('pointerdown', (e) => {
+                unlockDetectFarmAudio();
                 DetectFarm3D.orbit.dragging = true;
                 DetectFarm3D.orbit.lastX = e.clientX;
                 DetectFarm3D.orbit.lastY = e.clientY;
@@ -6462,6 +6523,7 @@ function initDetectFarm3D() {
     }
 
     resizeDetectFarm3D();
+    unlockDetectFarmAudio();
     if (!DetectFarm3D.running) {
         DetectFarm3D.running = true;
         animateDetectFarm3D();
@@ -6543,6 +6605,8 @@ async function setEsp32CamFlash(enabled) {
 }
 
 function triggerDetectCamSweep() {
+    unlockDetectFarmAudio();
+    DetectFarm3D.camPauseUntil = 0;
     DetectFarm3D.sweepBoostUntil = performance.now() + 3500;
 }
 
