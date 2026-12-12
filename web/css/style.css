@@ -7874,11 +7874,13 @@ body.mobile-home-fixed .farm-footer,
     .detect-farm-canvas-wrap {
         position: relative;
         flex: 1 1 auto;
-        min-height: 430px;
+        min-height: 460px;
         background: transparent;
         cursor: grab;
         user-select: none;
-        overflow: visible;
+        overflow: hidden;
+        -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 74%, rgba(0, 0, 0, 0.7) 88%, transparent 100%);
+        mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 74%, rgba(0, 0, 0, 0.7) 88%, transparent 100%);
     }
 
     .detect-farm-canvas-wrap:active {

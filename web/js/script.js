@@ -5623,16 +5623,19 @@ const DetectFarm3D = {
     redZoneRing: null,
     redZoneGlowMat: null,
     redZoneAngle: 0,
+    yellowZoneRing: null,
+    yellowZoneGlowMat: null,
+    yellowZoneAngle: 0,
     plants: [],
     motes: null,
     sweepBoostUntil: 0,
     orbit: {
         theta: 0.74,
         phi: 0.94,
-        radius: 12.8,
+        radius: 16.2,
         targetTheta: 0.74,
         targetPhi: 0.94,
-        targetRadius: 12.8,
+        targetRadius: 16.2,
         dragging: false,
         lastX: 0,
         lastY: 0
@@ -5658,21 +5661,20 @@ function createFarmCanvasTexture(THREE, drawFn, size = 256, repeat = 1) {
     return tex;
 }
 
-function createCurvedLeafGeometry(THREE, length, width) {
-    const geo = new THREE.PlaneGeometry(width, length, 4, 8);
+function createRiceBladeGeometry(THREE, length, width) {
+    const geo = new THREE.PlaneGeometry(width, length, 2, 10);
     geo.translate(0, length * 0.5, 0);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
-        const t = y / length; // 0 at stem, 1 at tip
-        // Taper width into an ovate leaf silhouette
-        const profile = Math.sin(Math.pow(t, 0.72) * Math.PI);
-        pos.setX(i, x * profile);
-        // Natural downward arch + subtle V-cupping across midrib
-        const arch = Math.sin(t * Math.PI * 0.78) * 0.085 - t * t * 0.14;
-        const cup = Math.abs(x / (width * 0.5 + 1e-5)) * 0.025 * profile;
-        pos.setZ(i, arch + cup);
+        const t = y / length; // 0 at base, 1 at tip
+        // Slender tapering grass/rice blade
+        const taper = Math.sin((1 - t * 0.85) * (Math.PI * 0.5)) * (0.45 + 0.55 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5));
+        pos.setX(i, x * taper);
+        // Graceful fountain-like outward & downward arch
+        const arch = t * t * 0.42;
+        pos.setZ(i, arch);
     }
     geo.computeVertexNormals();
     return geo;
@@ -5693,8 +5695,8 @@ function createDetectFarmScene(THREE) {
     sunLight.shadow.mapSize.height = 2048;
     sunLight.shadow.bias = -0.0004;
     sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 38;
-    const d = 9.5;
+    sunLight.shadow.camera.far = 44;
+    const d = 11.5;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
@@ -5705,47 +5707,38 @@ function createDetectFarmScene(THREE) {
     fillLight.position.set(-9, 6, -8);
     scene.add(fillLight);
 
-    // Procedural textures
-    const grassTex = createFarmCanvasTexture(THREE, (ctx, s) => {
-        ctx.fillStyle = '#4c8c32';
+    // Procedural textures for realistic Indian rice farm (soil, bamboo, solar, paddy blades)
+    const soilTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        ctx.fillStyle = '#4a2f1d';
         ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 4500; i++) {
+        for (let i = 0; i < 6500; i++) {
             const x = Math.random() * s;
             const y = Math.random() * s;
-            const shade = ['#3f7a29', '#56993a', '#64a844', '#386d23'][i % 4];
+            const shade = ['#331e11', '#5b3c27', '#6c4932', '#26160c', '#7a583f'][i % 5];
             ctx.fillStyle = shade;
-            ctx.globalAlpha = 0.25 + Math.random() * 0.35;
-            ctx.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 4);
+            ctx.globalAlpha = 0.3 + Math.random() * 0.45;
+            ctx.beginPath();
+            ctx.arc(x, y, 0.7 + Math.random() * 2.6, 0, Math.PI * 2);
+            ctx.fill();
         }
         ctx.globalAlpha = 1;
     }, 256, 6);
 
-    const soilTex = createFarmCanvasTexture(THREE, (ctx, s) => {
-        ctx.fillStyle = '#472e1e';
+    const bambooTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        ctx.fillStyle = '#a48448';
         ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 4800; i++) {
-            const x = Math.random() * s;
-            const y = Math.random() * s;
-            const shade = ['#362215', '#583a27', '#664631', '#2b1a10'][i % 4];
-            ctx.fillStyle = shade;
-            ctx.globalAlpha = 0.3 + Math.random() * 0.4;
-            ctx.beginPath();
-            ctx.arc(x, y, 0.8 + Math.random() * 2.2, 0, Math.PI * 2);
-            ctx.fill();
+        for (let i = 0; i < 120; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#8c6d35' : '#bfa05e';
+            ctx.globalAlpha = 0.32;
+            ctx.fillRect((i / 120) * s, 0, 2, s);
+        }
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#6e5324';
+        for (let n = 1; n <= 3; n++) {
+            ctx.fillRect(0, (n / 4) * s, s, 4);
         }
         ctx.globalAlpha = 1;
-    }, 256, 4);
-
-    const woodTex = createFarmCanvasTexture(THREE, (ctx, s) => {
-        ctx.fillStyle = '#6f4a2e';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 160; i++) {
-            ctx.fillStyle = i % 2 === 0 ? '#5b3a22' : '#805738';
-            ctx.globalAlpha = 0.28;
-            ctx.fillRect(0, (i / 160) * s, s, 1 + Math.random() * 2.5);
-        }
-        ctx.globalAlpha = 1;
-    }, 256, 3);
+    }, 128, 1);
 
     const solarTex = createFarmCanvasTexture(THREE, (ctx, s) => {
         ctx.fillStyle = '#0f2d6b';
@@ -5770,42 +5763,43 @@ function createDetectFarmScene(THREE) {
 
     const leafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
         const grad = ctx.createLinearGradient(0, 0, 0, s);
-        grad.addColorStop(0, '#276749');
-        grad.addColorStop(0.5, '#38a169');
-        grad.addColorStop(1, '#68d391');
+        grad.addColorStop(0, '#1e5638');
+        grad.addColorStop(0.5, '#2f8f5b');
+        grad.addColorStop(1, '#63cf88');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = 'rgba(209, 250, 229, 0.35)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(s / 2, 0);
-        ctx.lineTo(s / 2, s);
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(209, 250, 229, 0.25)';
         ctx.lineWidth = 1.5;
-        for (let v = 1; v <= 6; v++) {
-            const y = (v / 7) * s;
+        for (let v = 1; v <= 4; v++) {
+            const x = (v / 5) * s;
             ctx.beginPath();
-            ctx.moveTo(s / 2, y);
-            ctx.quadraticCurveTo(s * 0.25, y - 10, s * 0.1, y - 22);
-            ctx.moveTo(s / 2, y);
-            ctx.quadraticCurveTo(s * 0.75, y - 10, s * 0.9, y - 22);
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, s);
             ctx.stroke();
         }
     }, 128, 1);
 
-    const diseasedLeafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+    const yellowLeafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
         const grad = ctx.createLinearGradient(0, 0, 0, s);
-        grad.addColorStop(0, '#5a6b2c');
-        grad.addColorStop(0.55, '#a38d2b');
-        grad.addColorStop(1, '#c27a34');
+        grad.addColorStop(0, '#6b7c27');
+        grad.addColorStop(0.5, '#b8a828');
+        grad.addColorStop(1, '#e6cb45');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, s, s);
-        // Necrotic blight spots
+    }, 128, 1);
+
+    const diseasedLeafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, s);
+        grad.addColorStop(0, '#5a5022');
+        grad.addColorStop(0.55, '#9c6828');
+        grad.addColorStop(1, '#b84b2a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
         for (let i = 0; i < 16; i++) {
-            const x = s * (0.18 + Math.random() * 0.64);
+            const x = s * (0.16 + Math.random() * 0.68);
             const y = s * (0.15 + Math.random() * 0.75);
-            const rad = 4 + Math.random() * 9;
-            ctx.fillStyle = i % 2 === 0 ? 'rgba(92, 34, 18, 0.78)' : 'rgba(185, 28, 28, 0.55)';
+            const rad = 3 + Math.random() * 7;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(82, 26, 14, 0.82)' : 'rgba(185, 28, 28, 0.62)';
             ctx.beginPath();
             ctx.arc(x, y, rad, 0, Math.PI * 2);
             ctx.fill();
@@ -5821,226 +5815,248 @@ function createDetectFarmScene(THREE) {
         ctx.fillRect(0, 0, s, s);
     }, 128, 1);
 
-    const redZoneTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+    const makeZoneTex = (r, g, b) => createFarmCanvasTexture(THREE, (ctx, s) => {
         const c = s / 2;
         const grad = ctx.createRadialGradient(c, c, s * 0.08, c, c, s * 0.48);
-        grad.addColorStop(0, 'rgba(239, 68, 68, 0.55)');
-        grad.addColorStop(0.65, 'rgba(220, 38, 38, 0.25)');
-        grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.58)`);
+        grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, 0.25)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, s, s);
     }, 256, 1);
 
-    // Bigger layered terrain diorama: subsoil base + textured grass meadow
-    const subsoilMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.98 });
-    const subsoilSlab = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.34, 15.2), subsoilMat);
-    subsoilSlab.position.y = -0.55;
-    subsoilSlab.receiveShadow = true;
-    scene.add(subsoilSlab);
+    const redZoneTex = makeZoneTex(239, 68, 68);
+    const yellowZoneTex = makeZoneTex(234, 179, 8);
 
-    const grassMat = new THREE.MeshStandardMaterial({
-        map: grassTex,
-        bumpMap: grassTex,
-        bumpScale: 0.035,
-        roughness: 0.9,
-        metalness: 0.02
-    });
-    const grassSlab = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.24, 15.2), grassMat);
-    grassSlab.position.y = -0.27;
-    grassSlab.receiveShadow = true;
-    scene.add(grassSlab);
-
-    // Bigger raised timber bed frame with corner posts & metal caps
-    const frameMat = new THREE.MeshStandardMaterial({
-        map: woodTex,
-        bumpMap: woodTex,
-        bumpScale: 0.022,
-        roughness: 0.82
-    });
-    const frameBorder = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.36, 11.2), frameMat);
-    frameBorder.position.y = -0.05;
-    frameBorder.receiveShadow = true;
-    frameBorder.castShadow = true;
-    scene.add(frameBorder);
-
+    // Indian-style Earthen Bunds (Medh) around the bigger paddy farm (no green-dot outer disc)
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.62 });
-    [[-5.55, -5.55], [5.55, -5.55], [-5.55, 5.55], [5.55, 5.55]].forEach(([px, pz]) => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.48, 0.28), frameMat);
-        post.position.set(px, -0.01, pz);
-        post.castShadow = true;
-        post.receiveShadow = true;
-        scene.add(post);
-
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.055, 0.31), darkMetal);
-        cap.position.set(px, 0.24, pz);
-        scene.add(cap);
+    const bundMat = new THREE.MeshStandardMaterial({
+        map: soilTex,
+        bumpMap: soilTex,
+        bumpScale: 0.06,
+        color: 0x9b7960,
+        roughness: 0.96
+    });
+    const bambooMat = new THREE.MeshStandardMaterial({
+        map: bambooTex,
+        roughness: 0.78
     });
 
-    // Dark rich textured soil bed
+    // Raised earthen bunds on all 4 sides of the bigger Indian khet (14.4 x 14.4)
+    [
+        [0, -7.0, 14.4, 0.62],
+        [0, 7.0, 14.4, 0.62],
+        [-7.0, 0, 0.62, 14.4],
+        [7.0, 0, 0.62, 14.4]
+    ].forEach(([bx, bz, bw, bd]) => {
+        const bund = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.38, bd), bundMat);
+        bund.position.set(bx, 0.02, bz);
+        bund.castShadow = true;
+        bund.receiveShadow = true;
+        scene.add(bund);
+    });
+
+    [[-7.0, -7.0], [7.0, -7.0], [-7.0, 7.0], [7.0, 7.0]].forEach(([px, pz]) => {
+        const bambooStake = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 1.15, 10), bambooMat);
+        bambooStake.position.set(px, 0.5, pz);
+        bambooStake.castShadow = true;
+        scene.add(bambooStake);
+    });
+
+    // Dark rich textured alluvial soil bed (no brown straps/ridges)
     const soilMat = new THREE.MeshStandardMaterial({
         map: soilTex,
         bumpMap: soilTex,
-        bumpScale: 0.05,
+        bumpScale: 0.075,
         roughness: 0.95
     });
-    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.3, 10.6), soilMat);
-    soilBed.position.y = 0.0;
+    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.3, 13.5), soilMat);
+    soilBed.position.y = -0.02;
     soilBed.receiveShadow = true;
     scene.add(soilBed);
 
-    // 6 raised tilled soil ridges + drip irrigation lines
-    const ridgeMat = new THREE.MeshStandardMaterial({
-        map: soilTex,
-        bumpMap: soilTex,
-        bumpScale: 0.055,
-        color: 0xb08b72,
-        roughness: 0.94
-    });
+    // Subtle drip irrigation lines resting directly on the soil
     const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 });
-    const rowXs = [-4.05, -2.7, -1.35, 1.35, 2.7, 4.05];
+    const rowXs = [-5.5, -4.4, -3.3, -2.2, -1.1, 1.1, 2.2, 3.3, 4.4, 5.5];
     rowXs.forEach((xPos) => {
-        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 9.8), ridgeMat);
-        ridge.position.set(xPos, 0.16, 0);
-        ridge.receiveShadow = true;
-        ridge.castShadow = true;
-        scene.add(ridge);
-
-        const dripPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 9.6, 8), pipeMat);
+        const dripPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 12.6, 8), pipeMat);
         dripPipe.rotation.x = Math.PI / 2;
-        dripPipe.position.set(xPos + 0.22, 0.26, 0);
+        dripPipe.position.set(xPos + 0.22, 0.145, 0);
         scene.add(dripPipe);
     });
 
-    // Subtle decorative field stones around outer meadow
-    const pebbleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
-    [[-6.6, -6.2], [6.8, -5.1], [-6.3, 6.4], [6.5, 6.1], [5.8, -6.7], [-6.9, 2.2], [0.8, 6.8], [-2.4, -6.7]].forEach(([rx, rz], idx) => {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (idx % 3) * 0.05, 0), pebbleMat);
-        rock.scale.set(1.25, 0.65, 1.0);
-        rock.position.set(rx, -0.12, rz);
-        rock.rotation.y = idx * 1.1;
-        rock.castShadow = true;
-        rock.receiveShadow = true;
-        scene.add(rock);
-    });
+    // Diseased Red Zone Area (severe blight) & Yellow Zone Area (early nutrient/water stress)
+    const redZoneCenter = { x: 4.1, z: 2.8 };
+    const yellowZoneCenter = { x: -4.1, z: -2.8 };
 
-    // Diseased Red Zone Area (around x=2.7..4.05, z=1.4..2.8)
-    const redZoneCenter = { x: 3.35, z: 2.1 };
     const redZonePatch = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.4, 3.4),
-        new THREE.MeshBasicMaterial({
-            map: redZoneTex,
-            transparent: true,
-            depthWrite: false
-        })
+        new THREE.PlaneGeometry(3.8, 3.8),
+        new THREE.MeshBasicMaterial({ map: redZoneTex, transparent: true, depthWrite: false })
     );
     redZonePatch.rotation.x = -Math.PI / 2;
-    redZonePatch.position.set(redZoneCenter.x, 0.275, redZoneCenter.z);
+    redZonePatch.position.set(redZoneCenter.x, 0.145, redZoneCenter.z);
     scene.add(redZonePatch);
 
     const redZoneGlowMat = new THREE.MeshBasicMaterial({
         color: 0xef4444,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.72,
         side: THREE.DoubleSide,
         depthWrite: false
     });
-    const redZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.32, 1.44, 48), redZoneGlowMat);
+    const redZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.62, 48), redZoneGlowMat);
     redZoneRing.rotation.x = -Math.PI / 2;
-    redZoneRing.position.set(redZoneCenter.x, 0.28, redZoneCenter.z);
+    redZoneRing.position.set(redZoneCenter.x, 0.15, redZoneCenter.z);
     scene.add(redZoneRing);
 
-    // Realistic botanical crop plants (healthy + diseased in red zone)
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x276749, roughness: 0.72 });
-    const diseasedStemMat = new THREE.MeshStandardMaterial({ color: 0x746234, roughness: 0.8 });
+    const yellowZonePatch = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 3.6),
+        new THREE.MeshBasicMaterial({ map: yellowZoneTex, transparent: true, depthWrite: false })
+    );
+    yellowZonePatch.rotation.x = -Math.PI / 2;
+    yellowZonePatch.position.set(yellowZoneCenter.x, 0.145, yellowZoneCenter.z);
+    scene.add(yellowZonePatch);
+
+    const yellowZoneGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xeab308,
+        transparent: true,
+        opacity: 0.68,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const yellowZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.38, 1.52, 48), yellowZoneGlowMat);
+    yellowZoneRing.rotation.x = -Math.PI / 2;
+    yellowZoneRing.position.set(yellowZoneCenter.x, 0.15, yellowZoneCenter.z);
+    scene.add(yellowZoneRing);
+
+    // Realistic Indian Rice (Paddy / Dhan) clumps with arching blades & grain panicles
     const leafMatMain = new THREE.MeshStandardMaterial({
         map: leafTex,
-        roughness: 0.52,
-        metalness: 0.04,
+        roughness: 0.54,
+        metalness: 0.03,
         side: THREE.DoubleSide
     });
     const leafMatWarm = new THREE.MeshStandardMaterial({
         map: leafTex,
         color: 0xe6fffa,
-        roughness: 0.48,
-        metalness: 0.05,
+        roughness: 0.5,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+    });
+    const leafMatYellow = new THREE.MeshStandardMaterial({
+        map: yellowLeafTex,
+        roughness: 0.6,
+        metalness: 0.02,
         side: THREE.DoubleSide
     });
     const leafMatDiseased = new THREE.MeshStandardMaterial({
         map: diseasedLeafTex,
-        roughness: 0.68,
+        roughness: 0.7,
         metalness: 0.02,
         side: THREE.DoubleSide
     });
-    const baseLeafGeo = createCurvedLeafGeometry(THREE, 0.48, 0.25);
+
+    const panicleMatHealthy = new THREE.MeshStandardMaterial({ color: 0xd9b84a, roughness: 0.7 });
+    const panicleMatYellow = new THREE.MeshStandardMaterial({ color: 0xcab03a, roughness: 0.75 });
+    const panicleMatRed = new THREE.MeshStandardMaterial({ color: 0x7c3b20, roughness: 0.85 });
+
+    const riceBladeGeo = createRiceBladeGeometry(THREE, 1.48, 0.13);
+    const panicleGeo = new THREE.ConeGeometry(0.052, 0.42, 6);
     const plants = [];
 
-    function makeCropPlant(x, z, scale = 1.0, phase = 0, isDiseased = false) {
+    function makeRiceClump(x, z, scale = 1.32, phase = 0, healthState = 'healthy') {
         const group = new THREE.Group();
-        group.position.set(x, 0.21, z);
+        group.position.set(x, 0.13, z);
 
-        const stem = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.028 * scale, 0.046 * scale, 0.78 * scale, 8),
-            isDiseased ? diseasedStemMat : stemMat
-        );
-        stem.position.y = 0.39 * scale;
-        stem.castShadow = true;
-        group.add(stem);
+        // Dense fountain of 24 taller, fuller arching rice blades
+        const bladeCount = 24;
+        for (let i = 0; i < bladeCount; i++) {
+            let mat = i % 2 === 0 ? leafMatMain : leafMatWarm;
+            if (healthState === 'red') mat = leafMatDiseased;
+            else if (healthState === 'yellow') mat = leafMatYellow;
 
-        const leafCount = 7;
-        for (let i = 0; i < leafCount; i++) {
-            const mat = isDiseased ? leafMatDiseased : (i % 2 === 0 ? leafMatMain : leafMatWarm);
-            const leaf = new THREE.Mesh(baseLeafGeo, mat);
-            const goldenAngle = i * 2.39996 + phase;
-            const t = i / (leafCount - 1);
-            const leafScale = scale * (1.08 - t * 0.36);
-            leaf.scale.set(leafScale, leafScale, leafScale);
-            leaf.position.set(0, (0.24 + t * 0.44) * scale, 0);
-            leaf.rotation.order = 'YXZ';
-            leaf.rotation.y = goldenAngle;
-            leaf.rotation.x = (isDiseased ? 1.02 : 0.72) + (1 - t) * 0.35; // Diseased leaves droop more
-            leaf.castShadow = true;
-            leaf.receiveShadow = true;
-            group.add(leaf);
+            const blade = new THREE.Mesh(riceBladeGeo, mat);
+            const angle = (i * Math.PI * 2) / bladeCount + phase + (Math.random() - 0.5) * 0.22;
+            const ringOffset = (i % 3) * 0.055 * scale;
+            const bScale = scale * (0.86 + (i % 4) * 0.11);
+            blade.scale.set(bScale, bScale, bScale);
+            blade.position.set(Math.cos(angle) * ringOffset, 0, Math.sin(angle) * ringOffset);
+            blade.rotation.order = 'YXZ';
+            blade.rotation.y = angle;
+            blade.rotation.x = (healthState === 'red' ? 0.52 : 0.26) + (i % 3) * 0.12;
+            blade.castShadow = true;
+            blade.receiveShadow = true;
+            group.add(blade);
+        }
+
+        // 3 taller rice stalks with drooping golden grain panicles
+        const pMat = healthState === 'red' ? panicleMatRed : (healthState === 'yellow' ? panicleMatYellow : panicleMatHealthy);
+        for (let p = 0; p < 3; p++) {
+            const pAngle = (p * Math.PI * 2) / 3 + phase + 0.4;
+            const stalkPivot = new THREE.Group();
+            stalkPivot.rotation.y = pAngle;
+            stalkPivot.rotation.x = 0.22 + p * 0.05;
+
+            const stalk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.014 * scale, 0.02 * scale, 1.32 * scale, 5),
+                healthState === 'red' ? leafMatDiseased : leafMatMain
+            );
+            stalk.position.y = 0.66 * scale;
+            stalkPivot.add(stalk);
+
+            const panicle = new THREE.Mesh(panicleGeo, pMat);
+            panicle.position.set(0, 1.36 * scale, 0.12 * scale);
+            panicle.rotation.x = 1.95;
+            panicle.scale.set(scale, scale, scale);
+            panicle.castShadow = true;
+            stalkPivot.add(panicle);
+
+            group.add(stalkPivot);
         }
 
         scene.add(group);
         plants.push({ group, phase });
     }
 
-    const rowZs = [-4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2];
+    const rowZs = [-5.5, -4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4, 5.5];
     rowXs.forEach((x, xi) => {
         rowZs.forEach((z, zi) => {
+            if (Math.hypot(x, z) < 1.15) return; // Keep clear of center tower base
             const distToRed = Math.hypot(x - redZoneCenter.x, z - redZoneCenter.z);
-            const isDiseased = distToRed < 1.55;
-            makeCropPlant(x, z, 0.94 + ((xi + zi) % 3) * 0.1, xi * 0.8 + zi * 0.6, isDiseased);
+            const distToYellow = Math.hypot(x - yellowZoneCenter.x, z - yellowZoneCenter.z);
+            let healthState = 'healthy';
+            if (distToRed < 1.95) healthState = 'red';
+            else if (distToYellow < 1.85) healthState = 'yellow';
+            makeRiceClump(x, z, 1.26 + ((xi + zi) % 3) * 0.14, xi * 0.8 + zi * 0.6, healthState);
         });
     });
 
-    // Helper for wireless ground soil moisture / NPK sensor stakes in field rows
+    // Wireless ground soil moisture / NPK sensor stakes in healthy, yellow, and red zones
     const stickMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.28, metalness: 0.78 });
-    function addFieldSoilStake(x, z, isAlert = false) {
+    function addFieldSoilStake(x, z, ledHex) {
         const stakeGroup = new THREE.Group();
         stakeGroup.position.set(x, 0.22, z);
-        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.55, 8), stickMat);
-        rod.position.y = 0.27;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.72, 8), stickMat);
+        rod.position.y = 0.36;
         rod.castShadow = true;
         stakeGroup.add(rod);
 
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.14), darkMetal);
-        cap.position.y = 0.56;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.16), darkMetal);
+        cap.position.y = 0.74;
         cap.castShadow = true;
         stakeGroup.add(cap);
 
         const led = new THREE.Mesh(
-            new THREE.SphereGeometry(0.025, 8, 8),
-            new THREE.MeshBasicMaterial({ color: isAlert ? 0xef4444 : 0x22c55e })
+            new THREE.SphereGeometry(0.028, 8, 8),
+            new THREE.MeshBasicMaterial({ color: ledHex })
         );
-        led.position.set(0, 0.62, 0.04);
+        led.position.set(0, 0.81, 0.04);
         stakeGroup.add(led);
         scene.add(stakeGroup);
     }
-    addFieldSoilStake(-2.0, -2.1, false);
-    addFieldSoilStake(redZoneCenter.x - 0.65, redZoneCenter.z - 0.55, true);
+    addFieldSoilStake(2.0, -2.8, 0x22c55e);
+    addFieldSoilStake(yellowZoneCenter.x + 0.65, yellowZoneCenter.z + 0.55, 0xeab308);
+    addFieldSoilStake(redZoneCenter.x - 0.65, redZoneCenter.z - 0.55, 0xef4444);
 
     // Enhanced Center Tower: Dual-Section Mast, Weather Station, Solar Array & Optical Leaf Cam
     const poleGroup = new THREE.Group();
@@ -6257,6 +6273,9 @@ function createDetectFarmScene(THREE) {
     DetectFarm3D.redZoneRing = redZoneRing;
     DetectFarm3D.redZoneGlowMat = redZoneGlowMat;
     DetectFarm3D.redZoneAngle = Math.atan2(-redZoneCenter.z, redZoneCenter.x);
+    DetectFarm3D.yellowZoneRing = yellowZoneRing;
+    DetectFarm3D.yellowZoneGlowMat = yellowZoneGlowMat;
+    DetectFarm3D.yellowZoneAngle = Math.atan2(-yellowZoneCenter.z, yellowZoneCenter.x);
     DetectFarm3D.plants = plants;
     DetectFarm3D.motes = motes;
 
@@ -6287,20 +6306,22 @@ function animateDetectFarm3D() {
     const now = performance.now() * 0.001;
     const isSweeping = performance.now() < DetectFarm3D.sweepBoostUntil;
 
-    // Pan camera sensor head across the entire 360° farm and detect red zone
-    let scanningRedZone = false;
+    // Pan camera sensor head across the entire 360° farm and detect red/yellow zones
+    let scanningZone = 'healthy';
     if (DetectFarm3D.camHeadPivot) {
         const panSpeed = isSweeping ? 1.85 : 0.45;
         const yaw = Math.sin(now * panSpeed) * Math.PI;
         DetectFarm3D.camHeadPivot.rotation.y = yaw;
-        const angleDiff = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
-        scanningRedZone = angleDiff < 0.58;
+        const redDiff = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
+        const yellowDiff = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
+        if (redDiff < 0.58) scanningZone = 'red';
+        else if (yellowDiff < 0.58) scanningZone = 'yellow';
     }
 
-    // Pulse scan cone, status LED & ESP32-CAM 3D flash light (red alert on diseased zone)
+    // Pulse scan cone, status LED & ESP32-CAM 3D flash light (red=diseased, amber=stressed, yellow=flash, green=healthy)
     if (DetectFarm3D.scanConeMat) {
-        if (scanningRedZone) {
-            DetectFarm3D.scanConeMat.color.setHex(0xef4444);
+        if (scanningZone !== 'healthy') {
+            DetectFarm3D.scanConeMat.color.setHex(scanningZone === 'red' ? 0xef4444 : 0xf59e0b);
             DetectFarm3D.scanConeMat.opacity = 0.28 + 0.08 * Math.sin(now * 10);
         } else if (DetectFarm3D.flashOn) {
             DetectFarm3D.scanConeMat.color.setHex(0xfef08a);
@@ -6313,16 +6334,24 @@ function animateDetectFarm3D() {
         }
     }
     if (DetectFarm3D.ledMat) {
-        DetectFarm3D.ledMat.color.setHex(scanningRedZone ? 0xef4444 : (isSweeping ? 0x38bdf8 : 0x22c55e));
+        const ledHex = scanningZone === 'red' ? 0xef4444 : (scanningZone === 'yellow' ? 0xeab308 : (isSweeping ? 0x38bdf8 : 0x22c55e));
+        DetectFarm3D.ledMat.color.setHex(ledHex);
     }
 
-    // Pulse red diseased ground zone ring
+    // Pulse red diseased & yellow stressed ground zone rings
     if (DetectFarm3D.redZoneRing && DetectFarm3D.redZoneGlowMat) {
         const pulse = 1 + 0.05 * Math.sin(now * 3.4);
         DetectFarm3D.redZoneRing.scale.set(pulse, pulse, 1);
-        DetectFarm3D.redZoneGlowMat.opacity = scanningRedZone
-            ? 0.72 + 0.22 * Math.sin(now * 8)
+        DetectFarm3D.redZoneGlowMat.opacity = scanningZone === 'red'
+            ? 0.75 + 0.22 * Math.sin(now * 8)
             : 0.42 + 0.18 * Math.sin(now * 3.4);
+    }
+    if (DetectFarm3D.yellowZoneRing && DetectFarm3D.yellowZoneGlowMat) {
+        const yPulse = 1 + 0.045 * Math.sin(now * 3.0 + 1.2);
+        DetectFarm3D.yellowZoneRing.scale.set(yPulse, yPulse, 1);
+        DetectFarm3D.yellowZoneGlowMat.opacity = scanningZone === 'yellow'
+            ? 0.72 + 0.2 * Math.sin(now * 8)
+            : 0.38 + 0.16 * Math.sin(now * 3.0 + 1.2);
     }
 
     // Spin weather anemometer in the breeze
@@ -6415,7 +6444,7 @@ function initDetectFarm3D() {
             wrap.addEventListener('pointercancel', endDrag);
             wrap.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                DetectFarm3D.orbit.targetRadius = Math.max(6.0, Math.min(20, DetectFarm3D.orbit.targetRadius + e.deltaY * 0.006));
+                DetectFarm3D.orbit.targetRadius = Math.max(6.5, Math.min(24, DetectFarm3D.orbit.targetRadius + e.deltaY * 0.007));
             }, { passive: false });
 
             DetectFarm3D.initialized = true;
@@ -6515,7 +6544,7 @@ function triggerDetectCamSweep() {
 function resetDetectFarmView() {
     DetectFarm3D.orbit.targetTheta = 0.74;
     DetectFarm3D.orbit.targetPhi = 0.94;
-    DetectFarm3D.orbit.targetRadius = 12.8;
+    DetectFarm3D.orbit.targetRadius = 16.2;
 }
 
 window.addEventListener('resize', () => {
