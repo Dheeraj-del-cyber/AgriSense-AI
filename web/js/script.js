@@ -6633,6 +6633,14 @@ function animateDetectFarm3D() {
 
         const yaw = DetectFarm3D.camYaw;
         DetectFarm3D.camHeadPivot.rotation.y = yaw;
+        if (DetectFarm3D.servoMode === 'auto') {
+            const autoDeg = ((Math.round((yaw * 180) / Math.PI) % 360) + 360) % 360;
+            if (DetectFarm3D.lastAutoDeg !== autoDeg) {
+                DetectFarm3D.lastAutoDeg = autoDeg;
+                const autoDegEl = document.getElementById('espServoAutoDeg');
+                if (autoDegEl) autoDegEl.textContent = `(${autoDeg}°)`;
+            }
+        }
         const redDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
         const yellowDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
         if (redDiffNow < 0.45) scanningZone = 'red';
@@ -6867,7 +6875,13 @@ function updateEsp32ServoUI(mode, angle, isOnline) {
         text.textContent = `Servo (${connLabel})`;
     }
     if (badge) {
-        badge.textContent = DetectFarm3D.servoMode === 'auto' ? 'AUTO' : `${DetectFarm3D.servoAngle}°`;
+        if (DetectFarm3D.servoMode === 'auto') {
+            const autoDeg = ((Math.round((DetectFarm3D.camYaw * 180) / Math.PI) % 360) + 360) % 360;
+            DetectFarm3D.lastAutoDeg = autoDeg;
+            badge.innerHTML = `<span>AUTO</span><span class="esp-servo-auto-deg" id="espServoAutoDeg">(${autoDeg}°)</span>`;
+        } else {
+            badge.textContent = `${DetectFarm3D.servoAngle}°`;
+        }
     }
     if (autoBtn) autoBtn.classList.toggle('is-active', DetectFarm3D.servoMode === 'auto');
     if (manualBtn) manualBtn.classList.toggle('is-active', DetectFarm3D.servoMode === 'manual');
