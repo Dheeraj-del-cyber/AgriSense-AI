@@ -5681,16 +5681,16 @@ function createRiceBladeGeometry(THREE, length, width) {
 }
 
 function createRicePanicleGeometry(THREE) {
-    // Build a realistic drooping rice panicle made of 16 individual oval paddy grains
-    const grainTemplate = new THREE.SphereGeometry(0.022, 5, 4);
-    grainTemplate.scale(0.65, 1.9, 0.65);
+    // Build a realistic drooping rice panicle with 50 small oval paddy grains (2 per crop = 100 seeds/crop)
+    const grainTemplate = new THREE.SphereGeometry(0.014, 4, 3);
+    grainTemplate.scale(0.64, 1.85, 0.64);
     const nonIndexed = grainTemplate.toNonIndexed();
     const srcPos = nonIndexed.attributes.position;
     const srcNorm = nonIndexed.attributes.normal;
     const srcUv = nonIndexed.attributes.uv;
     const vCount = srcPos.count;
 
-    const grainCount = 16;
+    const grainCount = 50;
     const positions = new Float32Array(grainCount * vCount * 3);
     const normals = new Float32Array(grainCount * vCount * 3);
     const uvs = new Float32Array(grainCount * vCount * 2);
@@ -5702,16 +5702,15 @@ function createRicePanicleGeometry(THREE) {
 
     for (let g = 0; g < grainCount; g++) {
         const t = g / (grainCount - 1); // 0 at stalk tip, 1 at drooping end
-        // Graceful arching curve extending outward (+z) and drooping downward (-y)
-        const archZ = t * 0.34;
-        const archY = Math.sin(t * Math.PI * 0.75) * 0.06 - t * t * 0.26;
-        const sideSpread = ((g % 3) - 1) * 0.032 * (1 - t * 0.4);
-        const dropOffset = ((g % 2 === 0 ? 1 : -1)) * 0.014;
+        // Tight, graceful drooping panicle arc (+z outward, -y downward)
+        const archZ = t * 0.36;
+        const archY = Math.sin(t * Math.PI * 0.72) * 0.055 - t * t * 0.25;
+        const branchSide = (g % 5 - 2) * 0.011 * (1 - t * 0.35);
+        const dropOffset = ((g % 3) - 1) * 0.008;
 
-        dummy.position.set(sideSpread, archY + dropOffset, archZ);
-        // Pitch each grain along the drooping curve with slight natural splay
-        dummy.rotation.set(0.85 + t * 1.15, (g % 5 - 2) * 0.22, (g % 3 - 1) * 0.28);
-        const gScale = 0.85 + Math.sin(t * Math.PI) * 0.35;
+        dummy.position.set(branchSide, archY + dropOffset, archZ);
+        dummy.rotation.set(0.9 + t * 1.1, (g % 7 - 3) * 0.16, (g % 3 - 1) * 0.22);
+        const gScale = 0.8 + Math.sin(t * Math.PI) * 0.32;
         dummy.scale.set(gScale, gScale, gScale);
         dummy.updateMatrix();
         normalMat.getNormalMatrix(dummy.matrix);
@@ -6054,13 +6053,13 @@ function createDetectFarmScene(THREE) {
             group.add(blade);
         }
 
-        // 3 taller rice stalks with realistic drooping golden grain panicles
+        // 2 rice panicle stalks per crop (50 tiny seeds each = 100 seeds per crop)
         const pMat = healthState === 'red' ? panicleMatRed : (healthState === 'yellow' ? panicleMatYellow : panicleMatHealthy);
-        for (let p = 0; p < 3; p++) {
-            const pAngle = (p * Math.PI * 2) / 3 + phase + 0.4;
+        for (let p = 0; p < 2; p++) {
+            const pAngle = p * Math.PI + phase + 0.4;
             const stalkPivot = new THREE.Group();
             stalkPivot.rotation.y = pAngle;
-            stalkPivot.rotation.x = 0.24 + p * 0.05;
+            stalkPivot.rotation.x = 0.22 + p * 0.05;
 
             const stalk = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.011 * scale, 0.018 * scale, 1.32 * scale, 5),
