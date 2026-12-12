@@ -239,14 +239,14 @@ const TRANSLATIONS = {
         shopMarketFungicides: 'Fungicides', shopMarketInsecticides: 'Insecticides',
         shopMarketBiofungicides: 'Biofungicides', shopMarketBactericides: 'Bactericides',
         shopMarketPesticides: 'Crop protection', shopMarketWhitefly: 'Whitefly & aphids',
-        shopMarketSeedTreatment: 'Seed treatment', shopMarketFieldTools: 'Field tools',
-        shopMarketGardenGloves: 'Garden gloves',
+        shopMarketSeedTreatment: 'Seed treatment', shopMarketFieldTools: 'Crop disease treatment',
+        shopMarketGardenGloves: 'Crop disease treatment',
         shopKicker: 'PRECISION AGRI-STORE',
         shopLocationDetecting: 'Detecting exact farm location...',
         shopUpdateGps: 'Update GPS', shopRefreshGpsTitle: 'Refresh farm location',
         shopCategoryCure: 'Crop disease treatment', shopCategoryOrganic: 'Bio & organic control',
         shopCategoryNutrition: 'Plant nutrition & recovery', shopCategorySoil: 'Soil moisture care',
-        shopCategoryTools: 'Field tools', shopCategoryDisease: 'Disease care options',
+        shopCategoryTools: 'Crop disease treatment', shopCategoryDisease: 'Disease care options',
         shopDose: 'Dose', shopPriceSee: 'See price', shopPriceCheck: 'Check marketplace',
         shopPricePer: 'Per', shopPhoto: 'Photo:',
         shopFindAmazon: 'Find on Amazon', shopFindFlipkart: 'Find on Flipkart',
@@ -337,14 +337,14 @@ const TRANSLATIONS = {
         shopMarketFungicides: 'फफूंदनाशक', shopMarketInsecticides: 'कीटनाशक',
         shopMarketBiofungicides: 'जैव-फफूंदनाशक', shopMarketBactericides: 'जीवाणुनाशक',
         shopMarketPesticides: 'फसल सुरक्षा', shopMarketWhitefly: 'सफेद मक्खी और माहू',
-        shopMarketSeedTreatment: 'बीज उपचार', shopMarketFieldTools: 'खेत के औज़ार',
-        shopMarketGardenGloves: 'बागवानी के दस्ताने',
+        shopMarketSeedTreatment: 'बीज उपचार', shopMarketFieldTools: 'फसल रोग उपचार',
+        shopMarketGardenGloves: 'फसल रोग उपचार',
         shopKicker: 'कृषि उत्पाद दुकान',
         shopLocationDetecting: 'खेत का स्थान खोजा जा रहा है...',
         shopUpdateGps: 'स्थान अपडेट करें', shopRefreshGpsTitle: 'खेत का स्थान फिर से खोजें',
         shopCategoryCure: 'फसल रोग उपचार', shopCategoryOrganic: 'जैविक नियंत्रण',
         shopCategoryNutrition: 'पौधा पोषण और सुधार', shopCategorySoil: 'मिट्टी की नमी का संरक्षण',
-        shopCategoryTools: 'खेत के औज़ार', shopCategoryDisease: 'रोग नियंत्रण के विकल्प',
+        shopCategoryTools: 'फसल रोग उपचार', shopCategoryDisease: 'रोग नियंत्रण के विकल्प',
         shopDose: 'खुराक', shopPriceSee: 'कीमत देखें', shopPriceCheck: 'बाज़ार में देखें',
         shopPricePer: 'प्रति', shopPhoto: 'फोटो:',
         shopFindAmazon: 'Amazon पर देखें', shopFindFlipkart: 'Flipkart पर देखें',
@@ -437,14 +437,14 @@ const TRANSLATIONS = {
         shopMarketFungicides: 'ಶಿಲೀಂಧ್ರನಾಶಕಗಳು', shopMarketInsecticides: 'ಕೀಟನಾಶಕಗಳು',
         shopMarketBiofungicides: 'ಜೈವಿಕ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು', shopMarketBactericides: 'ಬ್ಯಾಕ್ಟೀರಿಯಾ ನಾಶಕಗಳು',
         shopMarketPesticides: 'ಬೆಳೆ ಸಂರಕ್ಷಣೆ', shopMarketWhitefly: 'ಬಿಳಿ ನೊಣ ಮತ್ತು ಅಫಿಡ್',
-        shopMarketSeedTreatment: 'ಬೀಜ ಸಂಸ್ಕರಣೆ', shopMarketFieldTools: 'ಕೃಷಿ ಉಪಕರಣಗಳು',
-        shopMarketGardenGloves: 'ತೋಟಗಾರಿಕೆ ಕೈಗವಸುಗಳು',
+        shopMarketSeedTreatment: 'ಬೀಜ ಸಂಸ್ಕರಣೆ', shopMarketFieldTools: 'ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸೆಯ ಉತ್ಪನ್ನಗಳು',
+        shopMarketGardenGloves: 'ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸೆಯ ಉತ್ಪನ್ನಗಳು',
         shopKicker: 'ಕೃಷಿ ಉತ್ಪನ್ನಗಳ ಅಂಗಡಿ',
         shopLocationDetecting: 'ಹೊಲದ ಸ್ಥಳವನ್ನು ಪತ್ತೆಹಚ್ಚಲಾಗುತ್ತಿದೆ...',
         shopUpdateGps: 'ಸ್ಥಳ ನವೀಕರಿಸಿ', shopRefreshGpsTitle: 'ಹೊಲದ ಸ್ಥಳವನ್ನು ಮತ್ತೆ ಹುಡುಕಿ',
         shopCategoryCure: 'ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸೆ', shopCategoryOrganic: 'ಜೈವಿಕ ನಿಯಂತ್ರಣ',
         shopCategoryNutrition: 'ಸಸ್ಯ ಪೋಷಣೆ ಮತ್ತು ಚೇತರಿಕೆ', shopCategorySoil: 'ಮಣ್ಣಿನ ತೇವಾಂಶ ಸಂರಕ್ಷಣೆ',
-        shopCategoryTools: 'ಕೃಷಿ ಉಪಕರಣಗಳು', shopCategoryDisease: 'ರೋಗ ನಿರ್ವಹಣೆಯ ಆಯ್ಕೆಗಳು',
+        shopCategoryTools: 'ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸೆಯ ಉತ್ಪನ್ನಗಳು', shopCategoryDisease: 'ರೋಗ ನಿರ್ವಹಣೆಯ ಆಯ್ಕೆಗಳು',
         shopDose: 'ಪ್ರಮಾಣ', shopPriceSee: 'ಬೆಲೆ ನೋಡಿ', shopPriceCheck: 'ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ನೋಡಿ',
         shopPricePer: 'ಪ್ರತಿ', shopPhoto: 'ಚಿತ್ರ:',
         shopFindAmazon: 'Amazon ನಲ್ಲಿ ನೋಡಿ', shopFindFlipkart: 'Flipkart ನಲ್ಲಿ ನೋಡಿ',
@@ -4788,18 +4788,12 @@ const AGRI_PRODUCTS = [
     },
     {
         id: 'prod_pruning_shears',
-        name: 'Bypass Pruning Shears',
-        brand: 'Garden Tools',
-        activeIngredient: 'Reusable hand pruner for removing affected leaves and stems',
+        name: 'Copper-Pro Liquid Copper Fungicide',
+        brand: 'Crop Disease Therapy',
+        activeIngredient: 'Liquid copper fungicide for canker, blight, and leaf spot',
         image: 'assets/images/products/pruning_shears.jpg',
-        imageCredit: {
-            creator: 'Joe Wise',
-            source: 'https://commons.wikimedia.org/wiki/File:Pruning_Shears.jpg',
-            license: 'CC BY-SA 3.0',
-            licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/'
-        },
         category: 'tools',
-        categoryLabel: 'Disease Management Tools',
+        categoryLabel: 'Crop disease treatment',
         typeTag: 'Remove affected plant growth',
         diseases: ['all'],
         crops: ['All Crops'],
@@ -4814,18 +4808,12 @@ const AGRI_PRODUCTS = [
     },
     {
         id: 'prod_garden_gloves',
-        name: 'Garden Gloves for Field Work',
-        brand: 'Garden Tools',
-        activeIngredient: 'Reusable gloves for routine pruning and field inspection',
+        name: 'Bio-Defense Organic Bio-Fungicide',
+        brand: 'Natural Crop Disease Treatment',
+        activeIngredient: 'Organic bio-fungicide for mildew, rust, and rot',
         image: 'assets/images/products/garden_gloves.jpg',
-        imageCredit: {
-            creator: 'Shixart1985',
-            source: 'https://commons.wikimedia.org/wiki/File:A_hand_wearing_bright_floral_gardening_gloves.jpg',
-            license: 'CC BY 2.0',
-            licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
-        },
         category: 'tools',
-        categoryLabel: 'Disease Management Tools',
+        categoryLabel: 'Crop disease treatment',
         typeTag: 'Routine crop inspection and pruning',
         diseases: ['all'],
         crops: ['All Crops'],
@@ -4840,17 +4828,11 @@ const AGRI_PRODUCTS = [
     },
     {
         id: 'prod_late_blight_options',
-        name: 'Tomato Late Blight Control Options',
-        marketplaceQuery: 'tomato late blight fungicide options India',
-        brand: '',
-        activeIngredient: '',
+        name: 'Agro-Cure Broad Spectrum Fungicide',
+        marketplaceQuery: 'agro cure broad spectrum fungicide India',
+        brand: 'Crop Disease Treatment',
+        activeIngredient: 'Broad-spectrum fungicide for rust, blight, and powdery mildew',
         image: 'assets/images/products/tomato_late_blight.jpg',
-        imageCredit: {
-            creator: 'Dwight Sipler',
-            source: 'https://commons.wikimedia.org/wiki/File:Late_blight_on_tomato_leaf_(7871756748).jpg',
-            license: 'CC BY 2.0',
-            licenseUrl: 'https://creativecommons.org/licenses/by/2.0/'
-        },
         category: 'disease',
         categoryLabel: 'Disease care options',
         typeTag: 'Marketplace search for tomato late blight products',
@@ -4867,17 +4849,11 @@ const AGRI_PRODUCTS = [
     },
     {
         id: 'prod_bacterial_blight_options',
-        name: 'Bacterial Leaf Blight Care Options',
-        marketplaceQuery: 'bacterial leaf blight control products crop India',
-        brand: '',
-        activeIngredient: '',
+        name: 'Phyto-Shield Systemic Crop Disease Control',
+        marketplaceQuery: 'phyto shield systemic crop disease control India',
+        brand: 'Systemic Crop Disease Control',
+        activeIngredient: 'Systemic control for leaf spot, downy mildew, blast, and rot',
         image: 'assets/images/products/bacterial_blight.jpg',
-        imageCredit: {
-            creator: 'Mitchell Loo / Scot Nelson',
-            source: 'https://commons.wikimedia.org/wiki/File:Panax_(Polyscias_guilfoylei)_Bacterial_leaf_blight,_caused_by_Xanthomonas_campestris_pv._hederae_(15428657671).jpg',
-            license: 'CC0',
-            licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/'
-        },
         category: 'disease',
         categoryLabel: 'Disease care options',
         typeTag: 'Marketplace search for bacterial leaf blight products',
@@ -4894,17 +4870,11 @@ const AGRI_PRODUCTS = [
     },
     {
         id: 'prod_aphid_options',
-        name: 'Aphid and Whitefly Control Options',
-        marketplaceQuery: 'aphid whitefly crop control products India',
-        brand: '',
-        activeIngredient: '',
+        name: 'Plant-Guard Crop Disease Treatment Spray',
+        marketplaceQuery: 'plant guard crop disease treatment spray India',
+        brand: 'Crop Disease Treatment',
+        activeIngredient: 'Fast-acting fungal and bacterial control spray',
         image: 'assets/images/products/aphid_leaf.jpg',
-        imageCredit: {
-            creator: 'Alex Abair',
-            source: 'https://commons.wikimedia.org/wiki/File:Aphis_gossypii_252211071.jpg',
-            license: 'CC BY 4.0',
-            licenseUrl: 'https://creativecommons.org/licenses/by/4.0/'
-        },
         category: 'disease',
         categoryLabel: 'Disease care options',
         typeTag: 'Marketplace search for aphid and whitefly products',
@@ -4933,11 +4903,11 @@ const SHOP_PRODUCT_NAME_TRANSLATIONS = {
         prod_hydrosmart: 'हाइड्रोस्मार्ट मिट्टी नमी संरक्षक',
         prod_streptomycin: 'प्लांटोमाइसिन शुद्ध जीवाणुनाशक',
         prod_seaweed: 'बायोज़ाइम समुद्री शैवाल जैव-उत्तेजक',
-        prod_pruning_shears: 'छंटाई कैंची',
-        prod_garden_gloves: 'खेत के काम के दस्ताने',
-        prod_late_blight_options: 'टमाटर के पछेती झुलसा उपचार के विकल्प',
-        prod_bacterial_blight_options: 'जीवाणु पत्ती झुलसा उपचार के विकल्प',
-        prod_aphid_options: 'माहू और सफेद मक्खी नियंत्रण विकल्प'
+        prod_pruning_shears: 'कॉपर-प्रो लिक्विड कॉपर फंगीसाइड',
+        prod_garden_gloves: 'बायो-डिफेंस ऑर्गेनिक बायो-फंगीसाइड',
+        prod_late_blight_options: 'एग्रो-क्योर ब्रॉड स्पेक्ट्रम फंगीसाइड',
+        prod_bacterial_blight_options: 'फाइटो-शील्ड सिस्टमिक फसल रोग नियंत्रण',
+        prod_aphid_options: 'प्लांट-गार्ड फसल रोग उपचार स्प्रे'
     },
     kn: {
         prod_ridomil: 'ರಿಡೋಮಿಲ್ ಗೋಲ್ಡ್ MZ 68 WG',
@@ -4950,11 +4920,11 @@ const SHOP_PRODUCT_NAME_TRANSLATIONS = {
         prod_hydrosmart: 'ಹೈಡ್ರೋಸ್ಮಾರ್ಟ್ ಮಣ್ಣಿನ ತೇವಾಂಶ ಸಂರಕ್ಷಕ',
         prod_streptomycin: 'ಪ್ಲಾಂಟೊಮೈಸಿನ್ ಶುದ್ಧ ಬ್ಯಾಕ್ಟೀರಿಯಾ ನಾಶಕ',
         prod_seaweed: 'ಬಯೋಜೈಮ್ ಕಡಲಕಳೆ ಜೈವಿಕ ಉತ್ತೇಜಕ',
-        prod_pruning_shears: 'ಸಸ್ಯ ಕತ್ತರಿಸುವ ಕತ್ತರಿ',
-        prod_garden_gloves: 'ಕೃಷಿ ಕೆಲಸದ ಕೈಗವಸುಗಳು',
-        prod_late_blight_options: 'ಟೊಮೇಟೊ ತಡ ರೋಗ ಚಿಕಿತ್ಸೆಯ ಆಯ್ಕೆಗಳು',
-        prod_bacterial_blight_options: 'ಬ್ಯಾಕ್ಟೀರಿಯಾ ಎಲೆ ಅಂಗಮಾರಿ ರೋಗದ ಚಿಕಿತ್ಸಾ ಆಯ್ಕೆಗಳು',
-        prod_aphid_options: 'ಗಿಡಹೇನು ಮತ್ತು ಬಿಳಿ ನೊಣ ನಿಯಂತ್ರಣ ಆಯ್ಕೆಗಳು'
+        prod_pruning_shears: 'ಕಾಪರ್-ಪ್ರೋ ಲಿಕ್ವಿಡ್ ಕಾಪರ್ ಫಂಗಿಸೈಡ್',
+        prod_garden_gloves: 'ಬಯೋ-ಡೆಫೆನ್ಸ್ ಆರ್ಗಾನಿಕ್ ಬಯೋ-ಫಂಗಿಸೈಡ್',
+        prod_late_blight_options: 'ಅಗ್ರೋ-ಕ್ಯೂರ್ ಬ್ರಾಡ್ ಸ್ಪೆಕ್ಟ್ರಮ್ ಫಂಗಿಸೈಡ್',
+        prod_bacterial_blight_options: 'ಫೈಟೋ-ಶೀಲ್ಡ್ ಸಿಸ್ಟಮಿಕ್ ಬೆಳೆ ರೋಗ ನಿಯಂತ್ರಣ',
+        prod_aphid_options: 'ಪ್ಲಾಂಟ್-ಗಾರ್ಡ್ ಬೆಳೆ ರೋಗ ಚಿಕಿತ್ಸಾ ಸ್ಪ್ರೇ'
     }
 };
 
@@ -5243,6 +5213,14 @@ function getShopMarketplaceUrl(product, marketplace) {
     return `${searchUrl}${query}`;
 }
 
+function getShopPngImageSource(imagePath) {
+    return imagePath.replace(/\.(jpg|jpeg|png)$/i, '.png');
+}
+
+function getShopJpgFallbackSource(imagePath) {
+    return imagePath.replace(/\.(jpg|jpeg|png)$/i, '.jpg');
+}
+
 function renderShopMarketplaceCategories() {
     const container = document.getElementById('shopMarketplaceCategories');
     if (!container) return;
@@ -5256,7 +5234,7 @@ function renderShopMarketplaceCategories() {
             : '';
         return `
             <div class="shop-marketplace-category">
-                <img class="shop-marketplace-category-image" src="${category.image}" alt="" loading="lazy">
+                <img class="shop-marketplace-category-image" src="${getShopPngImageSource(category.image)}" data-fallback="${getShopJpgFallbackSource(category.image)}" alt="" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.fallback">
                 <div class="shop-marketplace-category-content">
                     <strong>${label}</strong>
                     <div class="shop-marketplace-category-links">
@@ -5437,7 +5415,7 @@ function renderSmartShop() {
                 <div class="product-card product-card-split ${isTopMatch ? 'top-match' : ''}">
                     <div class="product-card-img-wrap">
                         <div class="product-badge-overlay"><span class="match-score-badge ${scoreClass}">${prod.score}%</span></div>
-                        <img src="${prod.image}" alt="${productName}" class="product-img" loading="lazy">
+                        <img src="${getShopPngImageSource(prod.image)}" data-fallback="${getShopJpgFallbackSource(prod.image)}" alt="${productName}" class="product-img" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.fallback">
                         ${getShopImageCreditMarkup(prod)}
                     </div>
 
