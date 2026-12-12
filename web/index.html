@@ -875,29 +875,30 @@
                         </div>
                     </div>
 
-                    <!-- Two ESP32-CAM Flash Control Buttons Below Three.js Farm -->
+                    <!-- Single ESP32-CAM Flash Toggle Control Below Three.js Farm -->
                     <div class="esp-flash-controls" id="espFlashControls">
                         <div class="esp-flash-status-wrap">
                             <span class="esp-flash-status-dot" id="espCamStatusDot"></span>
-                            <span class="esp-flash-status-text" id="espCamStatusText">ESP32-CAM Flash: OFF</span>
+                            <span class="esp-flash-status-text" id="espCamStatusText">ESP32-CAM (Standby)</span>
                         </div>
-                        <div class="esp-flash-btn-pair">
-                            <button type="button" class="btn-primary esp-flash-btn" id="espFlashOnBtn" onclick="setEsp32CamFlash(true)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <button type="button" class="esp-flash-toggle-btn" id="espFlashToggleBtn"
+                            role="switch" aria-checked="false" aria-label="Toggle ESP32-CAM Flash"
+                            onclick="toggleEsp32CamFlash()">
+                            <span class="esp-flash-toggle-icon" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                                 </svg>
-                                <span>Flash ON</span>
-                            </button>
-                            <button type="button" class="btn-secondary esp-flash-btn" id="espFlashOffBtn" onclick="setEsp32CamFlash(false)">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="2" y1="2" x2="22" y2="22"></line>
-                                    <path d="M13 2 9.5 7.5"></path>
-                                    <path d="M16.5 14.5 21 10h-9l1-5"></path>
-                                    <path d="M7.5 10.5 3 14h9l-1 8 3.5-5"></path>
-                                </svg>
-                                <span>Flash OFF</span>
-                            </button>
-                        </div>
+                            </span>
+                            <span class="esp-flash-toggle-label" id="espFlashToggleLabel">Flash OFF</span>
+                            <span class="esp-flash-switch-track" aria-hidden="true">
+                                <span class="esp-flash-switch-thumb">
+                                    <svg class="esp-flash-knob-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                        <path class="esp-knob-stroke-a" d="M4.5 4.5 L11.5 11.5"></path>
+                                        <path class="esp-knob-stroke-b" d="M11.5 4.5 L4.5 11.5"></path>
+                                    </svg>
+                                </span>
+                            </span>
+                        </button>
                     </div>
 
                     <!-- ESP32 Servo Control: Auto / Manual + Left / Right Buttons -->

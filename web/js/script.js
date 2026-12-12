@@ -6823,20 +6823,24 @@ function updateEsp32FlashUI(flashOn, isOnline) {
 
     const dot = document.getElementById('espCamStatusDot');
     const text = document.getElementById('espCamStatusText');
-    const onBtn = document.getElementById('espFlashOnBtn');
-    const offBtn = document.getElementById('espFlashOffBtn');
+    const toggleBtn = document.getElementById('espFlashToggleBtn');
+    const toggleLabel = document.getElementById('espFlashToggleLabel');
 
     if (dot) {
         dot.classList.toggle('is-on', DetectFarm3D.flashOn);
         dot.classList.toggle('is-online', DetectFarm3D.espOnline);
     }
     if (text) {
-        const stateLabel = DetectFarm3D.flashOn ? 'ON' : 'OFF';
         const connLabel = DetectFarm3D.espOnline ? 'Online' : 'Standby';
-        text.textContent = `ESP32-CAM (${connLabel}) • Flash: ${stateLabel}`;
+        text.textContent = `ESP32-CAM (${connLabel})`;
     }
-    if (onBtn) onBtn.classList.toggle('is-active', DetectFarm3D.flashOn);
-    if (offBtn) offBtn.classList.toggle('is-active', !DetectFarm3D.flashOn);
+    if (toggleBtn) {
+        toggleBtn.classList.toggle('is-on', DetectFarm3D.flashOn);
+        toggleBtn.setAttribute('aria-checked', DetectFarm3D.flashOn ? 'true' : 'false');
+    }
+    if (toggleLabel) {
+        toggleLabel.textContent = DetectFarm3D.flashOn ? 'Flash ON' : 'Flash OFF';
+    }
 }
 
 function updateEsp32ServoUI(mode, angle, isOnline) {
@@ -6904,6 +6908,10 @@ function stopEsp32CamPolling() {
         clearInterval(DetectFarm3D.espPollTimer);
         DetectFarm3D.espPollTimer = null;
     }
+}
+
+function toggleEsp32CamFlash() {
+    setEsp32CamFlash(!DetectFarm3D.flashOn);
 }
 
 async function setEsp32CamFlash(enabled) {
