@@ -1,5 +1,5 @@
 // AgriSense AI Service Worker - Offline Cache & PWA Support
-const CACHE_NAME = 'agrisense-ai-v2.4';
+const CACHE_NAME = 'agrisense-ai-v2.5-shop-png';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,11 @@ const ASSETS = [
   './assets/images/logo2.png',
   './assets/images/hero.png',
   './assets/images/mainlogo.png',
+  './assets/images/products/pruning_shears.png',
+  './assets/images/products/garden_gloves.png',
+  './assets/images/products/tomato_late_blight.png',
+  './assets/images/products/bacterial_blight.png',
+  './assets/images/products/aphid_leaf.png',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'
 ];
 
