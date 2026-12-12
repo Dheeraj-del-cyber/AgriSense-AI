@@ -6864,10 +6864,7 @@ function updateEsp32ServoUI(mode, angle, isOnline) {
     }
     if (text) {
         const connLabel = DetectFarm3D.servoOnline ? 'Online' : 'Standby';
-        const modeLabel = DetectFarm3D.servoMode === 'manual'
-            ? `Manual (${DetectFarm3D.servoAngle}°)`
-            : 'Auto Sweep';
-        text.textContent = `Servo (${connLabel}) • ${modeLabel}`;
+        text.textContent = `Servo (${connLabel})`;
     }
     if (badge) {
         badge.textContent = DetectFarm3D.servoMode === 'auto' ? 'AUTO' : `${DetectFarm3D.servoAngle}°`;
@@ -6954,6 +6951,34 @@ async function setEsp32ServoMode(mode) {
         console.warn('ESP32 servo mode request error:', err);
     }
 }
+
+function triggerServoLiquidClick(btn, clientX, clientY) {
+    if (!btn || btn.disabled) return;
+    const rect = btn.getBoundingClientRect();
+    const x = typeof clientX === 'number' ? clientX - rect.left : rect.width / 2;
+    const y = typeof clientY === 'number' ? clientY - rect.top : rect.height / 2;
+    const size = Math.max(rect.width, rect.height) * 1.15;
+
+    const wave = document.createElement('span');
+    wave.className = 'esp-liquid-wave';
+    wave.style.width = `${size}px`;
+    wave.style.height = `${size}px`;
+    wave.style.left = `${x}px`;
+    wave.style.top = `${y}px`;
+    btn.appendChild(wave);
+    setTimeout(() => wave.remove(), 600);
+
+    btn.classList.remove('is-liquid-click');
+    void btn.offsetWidth;
+    btn.classList.add('is-liquid-click');
+}
+
+document.addEventListener('pointerdown', (e) => {
+    const dirBtn = e.target.closest?.('.esp-servo-dir-btn');
+    if (dirBtn) {
+        triggerServoLiquidClick(dirBtn, e.clientX, e.clientY);
+    }
+});
 
 async function stepEsp32Servo(direction) {
     unlockDetectFarmAudio();
