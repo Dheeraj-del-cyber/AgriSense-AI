@@ -5680,6 +5680,66 @@ function createRiceBladeGeometry(THREE, length, width) {
     return geo;
 }
 
+function createRicePanicleGeometry(THREE) {
+    // Build a realistic drooping rice panicle made of 16 individual oval paddy grains
+    const grainTemplate = new THREE.SphereGeometry(0.022, 5, 4);
+    grainTemplate.scale(0.65, 1.9, 0.65);
+    const nonIndexed = grainTemplate.toNonIndexed();
+    const srcPos = nonIndexed.attributes.position;
+    const srcNorm = nonIndexed.attributes.normal;
+    const srcUv = nonIndexed.attributes.uv;
+    const vCount = srcPos.count;
+
+    const grainCount = 16;
+    const positions = new Float32Array(grainCount * vCount * 3);
+    const normals = new Float32Array(grainCount * vCount * 3);
+    const uvs = new Float32Array(grainCount * vCount * 2);
+
+    const dummy = new THREE.Object3D();
+    const normalMat = new THREE.Matrix3();
+    const v = new THREE.Vector3();
+    const n = new THREE.Vector3();
+
+    for (let g = 0; g < grainCount; g++) {
+        const t = g / (grainCount - 1); // 0 at stalk tip, 1 at drooping end
+        // Graceful arching curve extending outward (+z) and drooping downward (-y)
+        const archZ = t * 0.34;
+        const archY = Math.sin(t * Math.PI * 0.75) * 0.06 - t * t * 0.26;
+        const sideSpread = ((g % 3) - 1) * 0.032 * (1 - t * 0.4);
+        const dropOffset = ((g % 2 === 0 ? 1 : -1)) * 0.014;
+
+        dummy.position.set(sideSpread, archY + dropOffset, archZ);
+        // Pitch each grain along the drooping curve with slight natural splay
+        dummy.rotation.set(0.85 + t * 1.15, (g % 5 - 2) * 0.22, (g % 3 - 1) * 0.28);
+        const gScale = 0.85 + Math.sin(t * Math.PI) * 0.35;
+        dummy.scale.set(gScale, gScale, gScale);
+        dummy.updateMatrix();
+        normalMat.getNormalMatrix(dummy.matrix);
+
+        const baseV = g * vCount;
+        for (let i = 0; i < vCount; i++) {
+            v.fromBufferAttribute(srcPos, i).applyMatrix4(dummy.matrix);
+            n.fromBufferAttribute(srcNorm, i).applyMatrix3(normalMat).normalize();
+            const dst3 = (baseV + i) * 3;
+            const dst2 = (baseV + i) * 2;
+            positions[dst3] = v.x;
+            positions[dst3 + 1] = v.y;
+            positions[dst3 + 2] = v.z;
+            normals[dst3] = n.x;
+            normals[dst3 + 1] = n.y;
+            normals[dst3 + 2] = n.z;
+            uvs[dst2] = srcUv.getX(i);
+            uvs[dst2 + 1] = srcUv.getY(i);
+        }
+    }
+
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    return merged;
+}
+
 function createDetectFarmScene(THREE) {
     const scene = new THREE.Scene();
 
@@ -5961,12 +6021,12 @@ function createDetectFarmScene(THREE) {
         side: THREE.DoubleSide
     });
 
-    const panicleMatHealthy = new THREE.MeshStandardMaterial({ color: 0xd9b84a, roughness: 0.7 });
-    const panicleMatYellow = new THREE.MeshStandardMaterial({ color: 0xcab03a, roughness: 0.75 });
-    const panicleMatRed = new THREE.MeshStandardMaterial({ color: 0x7c3b20, roughness: 0.85 });
+    const panicleMatHealthy = new THREE.MeshStandardMaterial({ color: 0xd4a93a, roughness: 0.76, metalness: 0.02 });
+    const panicleMatYellow = new THREE.MeshStandardMaterial({ color: 0xc29e32, roughness: 0.8, metalness: 0.02 });
+    const panicleMatRed = new THREE.MeshStandardMaterial({ color: 0x7a3e22, roughness: 0.86, metalness: 0.02 });
 
     const riceBladeGeo = createRiceBladeGeometry(THREE, 1.48, 0.13);
-    const panicleGeo = new THREE.ConeGeometry(0.052, 0.42, 6);
+    const panicleGeo = createRicePanicleGeometry(THREE);
     const plants = [];
 
     function makeRiceClump(x, z, scale = 1.32, phase = 0, healthState = 'healthy') {
@@ -5994,24 +6054,23 @@ function createDetectFarmScene(THREE) {
             group.add(blade);
         }
 
-        // 3 taller rice stalks with drooping golden grain panicles
+        // 3 taller rice stalks with realistic drooping golden grain panicles
         const pMat = healthState === 'red' ? panicleMatRed : (healthState === 'yellow' ? panicleMatYellow : panicleMatHealthy);
         for (let p = 0; p < 3; p++) {
             const pAngle = (p * Math.PI * 2) / 3 + phase + 0.4;
             const stalkPivot = new THREE.Group();
             stalkPivot.rotation.y = pAngle;
-            stalkPivot.rotation.x = 0.22 + p * 0.05;
+            stalkPivot.rotation.x = 0.24 + p * 0.05;
 
             const stalk = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.014 * scale, 0.02 * scale, 1.32 * scale, 5),
+                new THREE.CylinderGeometry(0.011 * scale, 0.018 * scale, 1.32 * scale, 5),
                 healthState === 'red' ? leafMatDiseased : leafMatMain
             );
             stalk.position.y = 0.66 * scale;
             stalkPivot.add(stalk);
 
             const panicle = new THREE.Mesh(panicleGeo, pMat);
-            panicle.position.set(0, 1.36 * scale, 0.12 * scale);
-            panicle.rotation.x = 1.95;
+            panicle.position.set(0, 1.31 * scale, 0);
             panicle.scale.set(scale, scale, scale);
             panicle.castShadow = true;
             stalkPivot.add(panicle);
@@ -6191,7 +6250,62 @@ function createDetectFarmScene(THREE) {
     camBody.castShadow = true;
     camUnit.add(camBody);
 
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.065, 0.46), shieldMat);
+    // Branded top plate texture for camera hood (PWA icon + AgriSense AI)
+    const hoodCanvas = document.createElement('canvas');
+    hoodCanvas.width = 512;
+    hoodCanvas.height = 360;
+    const hoodCtx = hoodCanvas.getContext('2d');
+    const hoodTex = new THREE.CanvasTexture(hoodCanvas);
+    if (THREE.SRGBColorSpace) hoodTex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) hoodTex.encoding = THREE.sRGBEncoding;
+
+    const drawHoodBranding = (iconImg) => {
+        const w = hoodCanvas.width;
+        const h = hoodCanvas.height;
+        hoodCtx.clearRect(0, 0, w, h);
+        hoodCtx.fillStyle = '#f8fafc';
+        hoodCtx.fillRect(0, 0, w, h);
+
+        // Subtle green accent trim along the front lens edge (+x)
+        hoodCtx.fillStyle = '#166534';
+        hoodCtx.fillRect(w - 18, 0, 18, h);
+
+        hoodCtx.save();
+        hoodCtx.translate(w * 0.48, h * 0.5);
+        hoodCtx.rotate(-Math.PI / 2);
+
+        if (iconImg) {
+            const iconSize = 156;
+            hoodCtx.drawImage(iconImg, -iconSize / 2, -145, iconSize, iconSize);
+        }
+
+        hoodCtx.fillStyle = '#14532d';
+        hoodCtx.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif';
+        hoodCtx.textAlign = 'center';
+        hoodCtx.textBaseline = 'middle';
+        hoodCtx.fillText('AgriSense AI', 0, 68);
+
+        hoodCtx.fillStyle = '#16a34a';
+        hoodCtx.font = '700 22px system-ui, -apple-system, Segoe UI, sans-serif';
+        hoodCtx.fillText('SMART LEAF CAM', 0, 114);
+        hoodCtx.restore();
+        hoodTex.needsUpdate = true;
+    };
+
+    drawHoodBranding(null);
+    const pwaIconImg = new Image();
+    pwaIconImg.onload = () => drawHoodBranding(pwaIconImg);
+    pwaIconImg.src = 'assets/icons/agrisense-ai-192.png';
+
+    const hoodBrandMat = new THREE.MeshStandardMaterial({
+        map: hoodTex,
+        roughness: 0.35,
+        metalness: 0.05
+    });
+    const hood = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.065, 0.46),
+        [shieldMat, shieldMat, hoodBrandMat, shieldMat, shieldMat, shieldMat]
+    );
     hood.position.set(0.03, 0.19, 0);
     hood.castShadow = true;
     camUnit.add(hood);
