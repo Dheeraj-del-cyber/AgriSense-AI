@@ -5597,6 +5597,9 @@ const DetectFarm3D = {
     flashOn: false,
     espOnline: false,
     espPollTimer: null,
+    servoMode: 'auto',
+    servoAngle: 90,
+    servoOnline: false,
     anemometer: null,
     redZoneRing: null,
     redZoneGlowMat: null,
@@ -6442,10 +6445,14 @@ function animateDetectFarm3D() {
     DetectFarm3D.lastAnimMs = nowMs;
     const isSweeping = nowMs < DetectFarm3D.sweepBoostUntil;
 
-    // Pan camera 360° across the farm; pause 2s & beep when facing red or yellow zone
+    // Pan camera across the farm: auto 360° sweep (pause 2s & beep on alert zones) OR manual Left/Right angle
     let scanningZone = 'healthy';
     if (DetectFarm3D.camHeadPivot) {
-        if (nowMs >= DetectFarm3D.camPauseUntil) {
+        if (DetectFarm3D.servoMode === 'manual') {
+            const targetManualYaw = -0.74 + ((DetectFarm3D.servoAngle - 90) / 90) * (Math.PI / 2);
+            const yawDelta = Math.atan2(Math.sin(targetManualYaw - DetectFarm3D.camYaw), Math.cos(targetManualYaw - DetectFarm3D.camYaw));
+            DetectFarm3D.camYaw += yawDelta * Math.min(1, dt * 8);
+        } else if (nowMs >= DetectFarm3D.camPauseUntil) {
             const panSpeed = isSweeping ? 1.85 : 0.72;
             DetectFarm3D.camYaw = (DetectFarm3D.camYaw + dt * panSpeed) % (Math.PI * 2);
 
@@ -6654,13 +6661,56 @@ function updateEsp32FlashUI(flashOn, isOnline) {
     if (offBtn) offBtn.classList.toggle('is-active', !DetectFarm3D.flashOn);
 }
 
+function updateEsp32ServoUI(mode, angle, isOnline) {
+    DetectFarm3D.servoMode = mode === 'manual' ? 'manual' : 'auto';
+    if (typeof angle === 'number' && !Number.isNaN(angle)) {
+        DetectFarm3D.servoAngle = Math.max(0, Math.min(180, Math.round(angle)));
+    }
+    DetectFarm3D.servoOnline = Boolean(isOnline);
+
+    const dot = document.getElementById('espServoStatusDot');
+    const text = document.getElementById('espServoStatusText');
+    const autoBtn = document.getElementById('espServoAutoBtn');
+    const manualBtn = document.getElementById('espServoManualBtn');
+    const leftBtn = document.getElementById('espServoLeftBtn');
+    const rightBtn = document.getElementById('espServoRightBtn');
+    const badge = document.getElementById('espServoAngleBadge');
+
+    if (dot) {
+        dot.classList.toggle('is-manual', DetectFarm3D.servoMode === 'manual');
+        dot.classList.toggle('is-online', DetectFarm3D.servoOnline);
+    }
+    if (text) {
+        const connLabel = DetectFarm3D.servoOnline ? 'Online' : 'Standby';
+        const modeLabel = DetectFarm3D.servoMode === 'manual'
+            ? `Manual (${DetectFarm3D.servoAngle}°)`
+            : 'Auto Sweep';
+        text.textContent = `Servo (${connLabel}) • ${modeLabel}`;
+    }
+    if (badge) {
+        badge.textContent = DetectFarm3D.servoMode === 'auto' ? 'AUTO' : `${DetectFarm3D.servoAngle}°`;
+    }
+    if (autoBtn) autoBtn.classList.toggle('is-active', DetectFarm3D.servoMode === 'auto');
+    if (manualBtn) manualBtn.classList.toggle('is-active', DetectFarm3D.servoMode === 'manual');
+    if (leftBtn) leftBtn.disabled = DetectFarm3D.servoMode === 'manual' && DetectFarm3D.servoAngle <= 0;
+    if (rightBtn) rightBtn.disabled = DetectFarm3D.servoMode === 'manual' && DetectFarm3D.servoAngle >= 180;
+}
+
 async function pollEsp32CamState() {
     if (!isDesktopDetectViewport() || AppState.currentScreen !== 'screenDiseaseDetect') return;
     try {
-        const res = await fetch(`${API_BASE}/esp32_cam/flash`);
-        if (!res.ok) return;
-        const data = await res.json();
-        updateEsp32FlashUI(Boolean(data.flash), Boolean(data.is_online));
+        const [camRes, servoRes] = await Promise.all([
+            fetch(`${API_BASE}/esp32_cam/flash`).catch(() => null),
+            fetch(`${API_BASE}/esp32/servo`).catch(() => null)
+        ]);
+        if (camRes && camRes.ok) {
+            const camData = await camRes.json();
+            updateEsp32FlashUI(Boolean(camData.flash), Boolean(camData.is_online));
+        }
+        if (servoRes && servoRes.ok) {
+            const servoData = await servoRes.json();
+            updateEsp32ServoUI(servoData.mode, servoData.angle, Boolean(servoData.is_online));
+        }
     } catch (_) {}
 }
 
@@ -6696,10 +6746,58 @@ async function setEsp32CamFlash(enabled) {
     }
 }
 
+async function setEsp32ServoMode(mode) {
+    unlockDetectFarmAudio();
+    const nextMode = mode === 'manual' ? 'manual' : 'auto';
+    if (nextMode === 'auto') {
+        DetectFarm3D.camPauseUntil = 0;
+        DetectFarm3D.lastPausedZone = null;
+    }
+    updateEsp32ServoUI(nextMode, DetectFarm3D.servoAngle, DetectFarm3D.servoOnline);
+    try {
+        const res = await fetch(`${API_BASE}/esp32/servo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: nextMode, angle: DetectFarm3D.servoAngle })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            updateEsp32ServoUI(data.mode, data.angle, Boolean(data.is_online));
+        }
+    } catch (err) {
+        console.warn('ESP32 servo mode request error:', err);
+    }
+}
+
+async function stepEsp32Servo(direction) {
+    unlockDetectFarmAudio();
+    const dir = direction === 'left' ? 'left' : 'right';
+    const step = 30;
+    const nextAngle = Math.max(0, Math.min(180, DetectFarm3D.servoAngle + (dir === 'left' ? -step : step)));
+    updateEsp32ServoUI('manual', nextAngle, DetectFarm3D.servoOnline);
+    try {
+        const res = await fetch(`${API_BASE}/esp32/servo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ direction: dir, step })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            updateEsp32ServoUI(data.mode, data.angle, Boolean(data.is_online));
+        }
+    } catch (err) {
+        console.warn('ESP32 servo step request error:', err);
+    }
+}
+
 function triggerDetectCamSweep() {
     unlockDetectFarmAudio();
     DetectFarm3D.camPauseUntil = 0;
+    DetectFarm3D.lastPausedZone = null;
     DetectFarm3D.sweepBoostUntil = performance.now() + 3500;
+    if (DetectFarm3D.servoMode !== 'auto') {
+        setEsp32ServoMode('auto');
+    }
 }
 
 function resetDetectFarmView() {

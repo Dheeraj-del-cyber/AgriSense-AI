@@ -7982,4 +7982,89 @@ body.mobile-home-fixed .farm-footer,
         color: var(--g-800) !important;
         background: var(--g-50) !important;
     }
+
+    .esp-servo-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        padding: 0.7rem 0.9rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--sh-xs);
+    }
+
+    .esp-servo-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .esp-servo-status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: #94a3b8;
+        transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .esp-servo-status-dot.is-online {
+        background: #16a34a;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    .esp-servo-status-dot.is-manual {
+        background: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+    }
+
+    .esp-servo-mode-pair {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-shrink: 0;
+    }
+
+    .esp-servo-mode-btn {
+        min-height: 32px !important;
+        padding: 0.25rem 0.7rem !important;
+        font-size: 0.78rem !important;
+    }
+
+    .esp-servo-mode-btn.is-active {
+        background: var(--g-800) !important;
+        border-color: var(--g-800) !important;
+        color: #ffffff !important;
+    }
+
+    .esp-servo-dir-pair {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .esp-servo-dir-btn {
+        width: 100%;
+    }
+
+    .esp-servo-dir-btn.is-active {
+        border-color: #2563eb !important;
+        color: #1d4ed8 !important;
+        background: #eff6ff !important;
+    }
+
+    .esp-servo-angle-badge {
+        min-width: 52px;
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        padding: 0.35rem 0.6rem;
+        background: var(--g-50);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+    }
 }

@@ -899,6 +899,39 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- ESP32 Servo Control: Auto / Manual + Left / Right Buttons -->
+                    <div class="esp-servo-controls" id="espServoControls">
+                        <div class="esp-servo-top">
+                            <div class="esp-flash-status-wrap">
+                                <span class="esp-servo-status-dot" id="espServoStatusDot"></span>
+                                <span class="esp-flash-status-text" id="espServoStatusText">Servo: Auto Sweep</span>
+                            </div>
+                            <div class="esp-servo-mode-pair">
+                                <button type="button" class="detect-farm-btn esp-servo-mode-btn is-active" id="espServoAutoBtn" onclick="setEsp32ServoMode('auto')">
+                                    Auto
+                                </button>
+                                <button type="button" class="detect-farm-btn detect-farm-btn-ghost esp-servo-mode-btn" id="espServoManualBtn" onclick="setEsp32ServoMode('manual')">
+                                    Manual
+                                </button>
+                            </div>
+                        </div>
+                        <div class="esp-servo-dir-pair">
+                            <button type="button" class="btn-secondary esp-flash-btn esp-servo-dir-btn" id="espServoLeftBtn" onclick="stepEsp32Servo('left')">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                                <span>Left</span>
+                            </button>
+                            <span class="esp-servo-angle-badge" id="espServoAngleBadge">90°</span>
+                            <button type="button" class="btn-secondary esp-flash-btn esp-servo-dir-btn" id="espServoRightBtn" onclick="stepEsp32Servo('right')">
+                                <span>Right</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

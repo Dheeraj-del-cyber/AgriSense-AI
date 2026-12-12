@@ -228,11 +228,14 @@ def update_moisture():
         return jsonify({"error": "Invalid moisture value"}), 400
     
     iot_data["last_updated"] = datetime.datetime.now().strftime("%H:%M:%S")
-    
+    esp32_servo_state["last_seen"] = time.time()
+
     return jsonify({
-        "success": True, 
+        "success": True,
         "received": iot_data["moisture"],
-        "is_online": True
+        "is_online": True,
+        "servo_mode": esp32_servo_state["mode"],
+        "servo_angle": int(esp32_servo_state["angle"]),
     })
 
 @app.route('/get_moisture', methods=['GET'])
@@ -300,6 +303,81 @@ def esp32_cam_flash():
         "is_online": _esp32_cam_is_online(),
         "ip": esp32_cam_state.get("ip", "")
     })
+
+
+# ---------------------------------------------------------------
+# ESP32 SERVO REMOTE CONTROL (Automated Sweep <-> Manual Left/Right)
+# ---------------------------------------------------------------
+ESP32_SERVO_TIMEOUT_SECONDS = 30
+
+esp32_servo_state = {
+    "mode": "auto",
+    "angle": 90,
+    "last_seen": 0.0,
+}
+
+
+def _esp32_servo_is_online():
+    last_seen = esp32_servo_state.get("last_seen", 0.0)
+    return bool(last_seen and (time.time() - last_seen) <= ESP32_SERVO_TIMEOUT_SECONDS)
+
+
+def _servo_status_payload():
+    return {
+        "mode": esp32_servo_state["mode"],
+        "angle": int(esp32_servo_state["angle"]),
+        "is_online": _esp32_servo_is_online(),
+    }
+
+
+@app.route('/esp32/servo', methods=['GET', 'POST'])
+def esp32_servo_control():
+    if request.method == 'POST':
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not any(k in data for k in ('mode', 'angle', 'direction')):
+            return jsonify({"error": "Missing 'mode', 'angle', or 'direction' field"}), 400
+
+        mode_val = data.get('mode')
+        if mode_val is not None:
+            if not isinstance(mode_val, str) or mode_val.strip().lower() not in ('auto', 'manual'):
+                return jsonify({"error": "Invalid 'mode'; expected 'auto' or 'manual'"}), 400
+            mode_val = mode_val.strip().lower()
+
+        direction_val = data.get('direction')
+        if direction_val is not None:
+            if not isinstance(direction_val, str) or direction_val.strip().lower() not in ('left', 'right'):
+                return jsonify({"error": "Invalid 'direction'; expected 'left' or 'right'"}), 400
+            direction_val = direction_val.strip().lower()
+            step_raw = data.get('step', 30)
+            if isinstance(step_raw, bool) or not isinstance(step_raw, (int, float)):
+                return jsonify({"error": "Invalid 'step'; expected number"}), 400
+            step = max(1, min(90, int(round(float(step_raw)))))
+            delta = -step if direction_val == 'left' else step
+            esp32_servo_state["angle"] = max(0, min(180, int(esp32_servo_state["angle"]) + delta))
+            if mode_val is None:
+                mode_val = 'manual'
+
+        if 'angle' in data and data['angle'] is not None:
+            raw_angle = data['angle']
+            if isinstance(raw_angle, bool):
+                return jsonify({"error": "Invalid 'angle'; expected number 0-180"}), 400
+            try:
+                parsed_angle = int(round(float(raw_angle)))
+            except (ValueError, TypeError):
+                return jsonify({"error": "Invalid 'angle'; expected number 0-180"}), 400
+            esp32_servo_state["angle"] = max(0, min(180, parsed_angle))
+            if mode_val is None:
+                mode_val = 'manual'
+
+        if mode_val is not None:
+            esp32_servo_state["mode"] = mode_val
+
+        return jsonify({"success": True, **_servo_status_payload()})
+
+    if request.args.get("heartbeat") == "1":
+        esp32_servo_state["last_seen"] = time.time()
+
+    return jsonify(_servo_status_payload())
 
 if __name__ == '__main__':
     # Threaded=True for responsiveness when running locally
