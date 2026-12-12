@@ -5626,11 +5626,11 @@ const DetectFarm3D = {
     sweepBoostUntil: 0,
     orbit: {
         theta: 0.74,
-        phi: 0.94,
-        radius: 16.2,
+        phi: 1.04,
+        radius: 19.2,
         targetTheta: 0.74,
-        targetPhi: 0.94,
-        targetRadius: 16.2,
+        targetPhi: 1.04,
+        targetRadius: 19.2,
         dragging: false,
         lastX: 0,
         lastY: 0
@@ -5678,17 +5678,17 @@ function createRiceBladeGeometry(THREE, length, width) {
 function createDetectFarmScene(THREE) {
     const scene = new THREE.Scene();
 
-    // Soft sky + rim lighting for bigger farm
-    const hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x3b2f24, 0.92);
+    // Natural realistic daylight with rich contrast (avoids washed-out cartoonish look)
+    const hemiLight = new THREE.HemisphereLight(0xf5f9f2, 0x2c2219, 0.68);
     hemiLight.position.set(0, 16, 0);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.38);
+    const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.18);
     sunLight.position.set(8.5, 14.0, 7.5);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.bias = -0.0002;
     sunLight.shadow.camera.near = 1;
     sunLight.shadow.camera.far = 44;
     const d = 11.5;
@@ -5698,7 +5698,7 @@ function createDetectFarmScene(THREE) {
     sunLight.shadow.camera.bottom = -d;
     scene.add(sunLight);
 
-    const fillLight = new THREE.DirectionalLight(0xcbe7ff, 0.38);
+    const fillLight = new THREE.DirectionalLight(0xeef5ea, 0.22);
     fillLight.position.set(-9, 6, -8);
     scene.add(fillLight);
 
@@ -5758,12 +5758,17 @@ function createDetectFarmScene(THREE) {
 
     const leafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
         const grad = ctx.createLinearGradient(0, 0, 0, s);
-        grad.addColorStop(0, '#1e5638');
-        grad.addColorStop(0.5, '#2f8f5b');
-        grad.addColorStop(1, '#63cf88');
+        grad.addColorStop(0, '#092e17');
+        grad.addColorStop(0.5, '#0f4c26');
+        grad.addColorStop(1, '#196634');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = 'rgba(209, 250, 229, 0.25)';
+        // Subtle organic leaf texture & parallel veins
+        for (let i = 0; i < 240; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(6, 32, 16, 0.25)' : 'rgba(34, 115, 58, 0.18)';
+            ctx.fillRect(Math.random() * s, Math.random() * s, 2, 6 + Math.random() * 12);
+        }
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.16)';
         ctx.lineWidth = 1.5;
         for (let v = 1; v <= 4; v++) {
             const x = (v / 5) * s;
@@ -5927,15 +5932,15 @@ function createDetectFarmScene(THREE) {
     // Realistic Indian Rice (Paddy / Dhan) clumps with arching blades & grain panicles
     const leafMatMain = new THREE.MeshStandardMaterial({
         map: leafTex,
-        roughness: 0.54,
-        metalness: 0.03,
+        roughness: 0.72,
+        metalness: 0.0,
         side: THREE.DoubleSide
     });
     const leafMatWarm = new THREE.MeshStandardMaterial({
         map: leafTex,
-        color: 0xe6fffa,
-        roughness: 0.5,
-        metalness: 0.04,
+        color: 0xc8dccb,
+        roughness: 0.68,
+        metalness: 0.0,
         side: THREE.DoubleSide
     });
     const leafMatYellow = new THREE.MeshStandardMaterial({
@@ -6159,55 +6164,55 @@ function createDetectFarmScene(THREE) {
     solarPanel.rotation.x = 0.26;
     poleGroup.add(solarPanel);
 
-    // Panning 360° Gimbal + Dual-Optics Optical & Multispectral Leaf Cam
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.18, 20), darkMetal);
-    collar.position.y = 2.95;
+    // Panning 360° Gimbal + Dual-Optics Optical & Multispectral Leaf Cam (extended for clear visibility)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 20), darkMetal);
+    collar.position.y = 3.0;
     poleGroup.add(collar);
 
     const camHeadPivot = new THREE.Group();
-    camHeadPivot.position.set(0, 2.95, 0);
+    camHeadPivot.position.set(0, 3.0, 0);
 
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.54, 12), stickMat);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.78, 12), stickMat);
     arm.rotation.z = Math.PI / 2;
-    arm.position.set(0.28, 0, 0);
+    arm.position.set(0.4, 0, 0);
     arm.castShadow = true;
     camHeadPivot.add(arm);
 
     const camUnit = new THREE.Group();
-    camUnit.position.set(0.56, -0.02, 0);
-    camUnit.rotation.z = -0.58;
+    camUnit.position.set(0.82, -0.02, 0);
+    camUnit.rotation.z = -0.52;
 
-    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.36), darkMetal);
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.42), darkMetal);
     camBody.castShadow = true;
     camUnit.add(camBody);
 
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.4), shieldMat);
-    hood.position.set(0.02, 0.17, 0);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.065, 0.46), shieldMat);
+    hood.position.set(0.03, 0.19, 0);
     hood.castShadow = true;
     camUnit.add(hood);
 
     // Main optical lens + secondary multispectral lens
-    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.125, 0.15, 20), stickMat);
+    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.18, 22), stickMat);
     lensRing.rotation.z = Math.PI / 2;
-    lensRing.position.set(0.29, 0.01, -0.05);
+    lensRing.position.set(0.34, 0.01, -0.06);
     camUnit.add(lensRing);
 
     const lensGlass = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.085, 0.085, 0.17, 20),
-        new THREE.MeshStandardMaterial({ color: 0x061024, roughness: 0.06, metalness: 0.94 })
+        new THREE.CylinderGeometry(0.1, 0.1, 0.2, 22),
+        new THREE.MeshStandardMaterial({ color: 0x061024, roughness: 0.05, metalness: 0.95 })
     );
     lensGlass.rotation.z = Math.PI / 2;
-    lensGlass.position.set(0.3, 0.01, -0.05);
+    lensGlass.position.set(0.35, 0.01, -0.06);
     camUnit.add(lensGlass);
 
-    const irLens = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.12, 16), stickMat);
+    const irLens = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.14, 16), stickMat);
     irLens.rotation.z = Math.PI / 2;
-    irLens.position.set(0.28, -0.04, 0.1);
+    irLens.position.set(0.33, -0.05, 0.12);
     camUnit.add(irLens);
 
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), ledMat);
-    statusLed.position.set(0.26, 0.11, 0.12);
+    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), ledMat);
+    statusLed.position.set(0.3, 0.12, 0.14);
     camUnit.add(statusLed);
 
     // Longer soft gradient scanning cone reaching down over the expanded farm
@@ -6384,7 +6389,7 @@ function initDetectFarm3D() {
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             if (THREE.ACESFilmicToneMapping !== undefined) {
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                renderer.toneMappingExposure = 1.06;
+                renderer.toneMappingExposure = 0.95;
             }
 
             const camera = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
@@ -6446,8 +6451,8 @@ function triggerDetectCamSweep() {
 
 function resetDetectFarmView() {
     DetectFarm3D.orbit.targetTheta = 0.74;
-    DetectFarm3D.orbit.targetPhi = 0.94;
-    DetectFarm3D.orbit.targetRadius = 16.2;
+    DetectFarm3D.orbit.targetPhi = 1.04;
+    DetectFarm3D.orbit.targetRadius = 19.2;
 }
 
 window.addEventListener('resize', () => {
