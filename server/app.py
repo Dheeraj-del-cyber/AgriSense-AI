@@ -2,20 +2,27 @@
 AgriSense AI Flask Application Server
 Handles crop disease detection, AI recommendations, and static file serving.
 """
+import datetime
+import logging
 import os
+import sys
+import time
+from typing import Any, Dict
+
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import logging
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
 from dotenv import load_dotenv
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
-try:
-    from handlers import model_handler, llm_handler, profile_handler
-except ImportError:
-    from server.handlers import model_handler, llm_handler, profile_handler
+from server.handlers import llm_handler, model_handler, profile_handler
 
 # Set static folder to the web directory (located one level up)
 app = Flask(__name__, static_folder='../web', static_url_path='')
@@ -188,40 +195,56 @@ def chat():
         return jsonify({"error": err_msg, "success": False}), 500
 
 # ---------------------------------------------------------------
-# IOT MONITORING - Moisture Sensor Integration & Timeout Tracking
+# IOT MONITORING & ESP32 DEVICE STATE
 # ---------------------------------------------------------------
-import time
-
 IOT_TIMEOUT_SECONDS = 120  # Sensor is considered offline if no update for 2 minutes
+ESP32_CAM_TIMEOUT_SECONDS = 30
+ESP32_SERVO_TIMEOUT_SECONDS = 30
 
-iot_data = {
-    "moisture": 0,
+iot_data: Dict[str, Any] = {
+    "moisture": 0.0,
     "last_updated": "Never",
-    "last_timestamp": 0
+    "last_timestamp": 0.0
 }
+
+esp32_cam_state: Dict[str, Any] = {
+    "flash": False,
+    "last_seen": 0.0,
+    "ip": "",
+}
+
+esp32_servo_state: Dict[str, Any] = {
+    "mode": "auto",
+    "angle": 90,
+    "last_seen": 0.0,
+}
+
+
+def _is_recent_timestamp(raw_ts: Any, timeout_seconds: int) -> bool:
+    if not isinstance(raw_ts, (int, float)) or isinstance(raw_ts, bool) or raw_ts <= 0:
+        return False
+    return (time.time() - float(raw_ts)) <= timeout_seconds
+
 
 def get_live_moisture():
     """Returns live moisture float if sensor was updated within last 2 minutes, else None (Offline)."""
-    last_ts = iot_data.get("last_timestamp", 0)
-    if not last_ts:
-        return None
-    if (time.time() - last_ts) > IOT_TIMEOUT_SECONDS:
+    if not _is_recent_timestamp(iot_data.get("last_timestamp", 0.0), IOT_TIMEOUT_SECONDS):
         return None
     return iot_data.get("moisture")
 
+
 @app.route('/update_moisture', methods=['POST'])
 def update_moisture():
-    data = request.get_json()
+    data = request.get_json(silent=True)
     if not data or 'moisture' not in data:
         return jsonify({"error": "No moisture value provided"}), 400
-    
-    import datetime
+
     try:
         iot_data["moisture"] = float(data['moisture'])
         iot_data["last_timestamp"] = time.time()
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid moisture value"}), 400
-    
+
     iot_data["last_updated"] = datetime.datetime.now().strftime("%H:%M:%S")
     esp32_servo_state["last_seen"] = time.time()
 
@@ -232,6 +255,7 @@ def update_moisture():
         "servo_mode": esp32_servo_state["mode"],
         "servo_angle": int(esp32_servo_state["angle"]),
     })
+
 
 @app.route('/get_moisture', methods=['GET'])
 def get_moisture():
@@ -248,18 +272,8 @@ def get_moisture():
 # ---------------------------------------------------------------
 # ESP32-CAM REMOTE FLASH CONTROL (Cloud Relay for Vercel <-> ESP32-CAM)
 # ---------------------------------------------------------------
-ESP32_CAM_TIMEOUT_SECONDS = 30
-
-esp32_cam_state = {
-    "flash": False,
-    "last_seen": 0.0,
-    "ip": "",
-}
-
-
-def _esp32_cam_is_online():
-    last_seen = esp32_cam_state.get("last_seen", 0.0)
-    return bool(last_seen and (time.time() - last_seen) <= ESP32_CAM_TIMEOUT_SECONDS)
+def _esp32_cam_is_online() -> bool:
+    return _is_recent_timestamp(esp32_cam_state.get("last_seen", 0.0), ESP32_CAM_TIMEOUT_SECONDS)
 
 
 @app.route('/esp32_cam/flash', methods=['GET', 'POST'])
@@ -303,18 +317,8 @@ def esp32_cam_flash():
 # ---------------------------------------------------------------
 # ESP32 SERVO REMOTE CONTROL (Automated Sweep <-> Manual Left/Right)
 # ---------------------------------------------------------------
-ESP32_SERVO_TIMEOUT_SECONDS = 30
-
-esp32_servo_state = {
-    "mode": "auto",
-    "angle": 90,
-    "last_seen": 0.0,
-}
-
-
-def _esp32_servo_is_online():
-    last_seen = esp32_servo_state.get("last_seen", 0.0)
-    return bool(last_seen and (time.time() - last_seen) <= ESP32_SERVO_TIMEOUT_SECONDS)
+def _esp32_servo_is_online() -> bool:
+    return _is_recent_timestamp(esp32_servo_state.get("last_seen", 0.0), ESP32_SERVO_TIMEOUT_SECONDS)
 
 
 def _servo_status_payload():
@@ -374,12 +378,6 @@ def esp32_servo_control():
 
     return jsonify(_servo_status_payload())
 
-if __name__ == '__main__':
-    # Threaded=True for responsiveness when running locally
-    debug_mode = os.getenv('FLASK_DEBUG', '0') in ['1', 'true', 'True']
-    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.getenv('PORT', 5000)), threaded=True)
-
-
 # ---------- Production-friendly error handlers ----------
 @app.errorhandler(413)
 def too_large(e):
@@ -389,7 +387,8 @@ def too_large(e):
 @app.errorhandler(404)
 def not_found(e):
     # If the request expects JSON (API), return JSON
-    if request.path.startswith('/api') or request.path.startswith('/detect') or request.path.startswith('/chat') or request.path.startswith('/recommend'):
+    api_prefixes = ('/api', '/detect', '/chat', '/recommend', '/esp32', '/get_moisture', '/update_moisture')
+    if request.path.startswith(api_prefixes):
         return jsonify({"error": "Not found"}), 404
     return app.send_static_file('index.html')
 
@@ -398,3 +397,9 @@ def not_found(e):
 def handle_exception(e):
     app.logger.exception('Unhandled Exception: %s', e)
     return jsonify({"error": "Internal server error"}), 500
+
+
+if __name__ == '__main__':
+    # Threaded=True for responsiveness when running locally
+    debug_mode = os.getenv('FLASK_DEBUG', '0') in ['1', 'true', 'True']
+    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.getenv('PORT', 5000)), threaded=True)
