@@ -5642,8 +5642,8 @@ const DetectFarm3D = {
     }
 };
 
-function isDesktopDetectViewport() {
-    return window.innerWidth >= 769;
+function getDetectFarmDefaultRadius() {
+    return window.innerWidth < 769 ? 22.0 : 19.2;
 }
 
 function createFarmCanvasTexture(THREE, drawFn, size = 256, repeat = 1) {
@@ -5750,8 +5750,9 @@ function createDetectFarmScene(THREE) {
     const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.18);
     sunLight.position.set(8.5, 14.0, 7.5);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    const shadowSize = window.innerWidth < 769 ? 1024 : 2048;
+    sunLight.shadow.mapSize.width = shadowSize;
+    sunLight.shadow.mapSize.height = shadowSize;
     sunLight.shadow.bias = -0.0002;
     sunLight.shadow.camera.near = 1;
     sunLight.shadow.camera.far = 44;
@@ -6542,7 +6543,6 @@ function resizeDetectFarm3D() {
 }
 
 function initDetectFarm3D() {
-    if (!isDesktopDetectViewport()) return;
     const wrap = document.getElementById('detectFarm3DWrap');
     const canvas = document.getElementById('detectFarmCanvas');
     const fallback = document.getElementById('detectFarmFallback');
@@ -6557,7 +6557,11 @@ function initDetectFarm3D() {
         try {
             const THREE = window.THREE;
             const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            const maxDpr = window.innerWidth < 769 ? 1.5 : 2;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+            const defaultRad = getDetectFarmDefaultRadius();
+            DetectFarm3D.orbit.radius = defaultRad;
+            DetectFarm3D.orbit.targetRadius = defaultRad;
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             if (THREE.ACESFilmicToneMapping !== undefined) {
@@ -6629,16 +6633,12 @@ function triggerDetectCamSweep() {
 function resetDetectFarmView() {
     DetectFarm3D.orbit.targetTheta = 0.74;
     DetectFarm3D.orbit.targetPhi = 1.04;
-    DetectFarm3D.orbit.targetRadius = 19.2;
+    DetectFarm3D.orbit.targetRadius = getDetectFarmDefaultRadius();
 }
 
 window.addEventListener('resize', () => {
     if (AppState.currentScreen !== 'screenDiseaseDetect') return;
-    if (isDesktopDetectViewport()) {
-        initDetectFarm3D();
-        resizeDetectFarm3D();
-    } else {
-        stopDetectFarm3D();
-    }
+    initDetectFarm3D();
+    resizeDetectFarm3D();
 });
 
