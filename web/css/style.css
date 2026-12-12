@@ -7824,56 +7824,20 @@ body.mobile-home-fixed .farm-footer,
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
-        background: linear-gradient(180deg, #eff8f1 0%, #ffffff 100%);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--sh-sm);
-        overflow: hidden;
-        min-height: 360px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+        min-height: 430px;
         position: relative;
     }
 
-    .detect-farm-topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        background: rgba(255, 255, 255, 0.88);
-        border-bottom: 1px solid var(--border-subtle);
-        backdrop-filter: blur(6px);
-        z-index: 2;
-    }
-
-    .detect-farm-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        color: var(--g-800);
-    }
-
-    .detect-farm-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #16a34a;
-        box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2);
-        animation: detectCamPulse 2s ease-in-out infinite;
-    }
-
-    @keyframes detectCamPulse {
-        0%, 100% {
-            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
-        }
-        50% {
-            box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.08);
-        }
-    }
-
     .detect-farm-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 3;
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
@@ -7882,10 +7846,11 @@ body.mobile-home-fixed .farm-footer,
     .detect-farm-btn {
         font-size: 0.75rem;
         font-weight: 700;
-        padding: 0.35rem 0.7rem;
+        padding: 0.35rem 0.75rem;
         border-radius: 999px;
         background: var(--g-800);
         color: #ffffff;
+        box-shadow: 0 2px 8px rgba(15, 46, 30, 0.16);
         transition: background 0.15s ease, transform 0.15s ease;
     }
 
@@ -7895,24 +7860,27 @@ body.mobile-home-fixed .farm-footer,
     }
 
     .detect-farm-btn-ghost {
-        background: var(--surface-subtle);
+        background: rgba(255, 255, 255, 0.9);
         color: var(--text-secondary);
         border: 1px solid var(--border);
+        backdrop-filter: blur(6px);
     }
 
     .detect-farm-btn-ghost:hover {
-        background: var(--g-50);
+        background: #ffffff;
         color: var(--g-800);
     }
 
     .detect-farm-canvas-wrap {
         position: relative;
         flex: 1 1 auto;
-        min-height: 330px;
-        background: radial-gradient(circle at 50% 30%, #f4fbf5 0%, #dcefe1 100%);
+        min-height: 460px;
+        background: transparent;
         cursor: grab;
         user-select: none;
         overflow: hidden;
+        -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 98%);
+        mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 98%);
     }
 
     .detect-farm-canvas-wrap:active {
@@ -7935,19 +7903,6 @@ body.mobile-home-fixed .farm-footer,
         text-align: center;
         font-size: 0.875rem;
         color: var(--text-muted);
-    }
-
-    .detect-farm-footer-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.65rem 1rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--text-muted);
-        background: rgba(255, 255, 255, 0.9);
-        border-top: 1px solid var(--border-subtle);
     }
 }
 

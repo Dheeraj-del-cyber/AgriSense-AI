@@ -5589,6 +5589,7 @@ const DetectFarm3D = {
     camera: null,
     renderer: null,
     camHeadPivot: null,
+    camTiltPivot: null,
     scanConeMat: null,
     ledMat: null,
     flashBulbMat: null,
@@ -5596,15 +5597,28 @@ const DetectFarm3D = {
     flashOn: false,
     espOnline: false,
     espPollTimer: null,
+    anemometer: null,
+    redZoneRing: null,
+    redZoneGlowMat: null,
+    redZoneAngle: 0,
+    yellowZoneRing: null,
+    yellowZoneGlowMat: null,
+    yellowZoneAngle: 0,
     plants: [],
+    motes: null,
     sweepBoostUntil: 0,
+    camYaw: 0,
+    camPauseUntil: 0,
+    lastPausedZone: null,
+    lastAnimMs: 0,
+    audioCtx: null,
     orbit: {
-        theta: 0.72,
-        phi: 0.96,
-        radius: 9.2,
-        targetTheta: 0.72,
-        targetPhi: 0.96,
-        targetRadius: 9.2,
+        theta: 0.74,
+        phi: 1.04,
+        radius: 19.2,
+        targetTheta: 0.74,
+        targetPhi: 1.04,
+        targetRadius: 19.2,
         dragging: false,
         lastX: 0,
         lastY: 0
@@ -5615,235 +5629,757 @@ function isDesktopDetectViewport() {
     return window.innerWidth >= 769;
 }
 
+function createFarmCanvasTexture(THREE, drawFn, size = 256, repeat = 1) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    drawFn(ctx, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    return tex;
+}
+
+function createRiceBladeGeometry(THREE, length, width) {
+    const geo = new THREE.PlaneGeometry(width, length, 2, 10);
+    geo.translate(0, length * 0.5, 0);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const t = y / length; // 0 at base, 1 at tip
+        // Slender tapering grass/rice blade
+        const taper = Math.sin((1 - t * 0.85) * (Math.PI * 0.5)) * (0.45 + 0.55 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5));
+        pos.setX(i, x * taper);
+        // Graceful fountain-like outward & downward arch
+        const arch = t * t * 0.42;
+        pos.setZ(i, arch);
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+function createRicePanicleGeometry(THREE) {
+    // Build a realistic drooping rice panicle made of 16 individual oval paddy grains
+    const grainTemplate = new THREE.SphereGeometry(0.022, 5, 4);
+    grainTemplate.scale(0.65, 1.9, 0.65);
+    const nonIndexed = grainTemplate.toNonIndexed();
+    const srcPos = nonIndexed.attributes.position;
+    const srcNorm = nonIndexed.attributes.normal;
+    const srcUv = nonIndexed.attributes.uv;
+    const vCount = srcPos.count;
+
+    const grainCount = 16;
+    const positions = new Float32Array(grainCount * vCount * 3);
+    const normals = new Float32Array(grainCount * vCount * 3);
+    const uvs = new Float32Array(grainCount * vCount * 2);
+
+    const dummy = new THREE.Object3D();
+    const normalMat = new THREE.Matrix3();
+    const v = new THREE.Vector3();
+    const n = new THREE.Vector3();
+
+    for (let g = 0; g < grainCount; g++) {
+        const t = g / (grainCount - 1); // 0 at stalk tip, 1 at drooping end
+        // Graceful arching curve extending outward (+z) and drooping downward (-y)
+        const archZ = t * 0.34;
+        const archY = Math.sin(t * Math.PI * 0.75) * 0.06 - t * t * 0.26;
+        const sideSpread = ((g % 3) - 1) * 0.032 * (1 - t * 0.4);
+        const dropOffset = ((g % 2 === 0 ? 1 : -1)) * 0.014;
+
+        dummy.position.set(sideSpread, archY + dropOffset, archZ);
+        // Pitch each grain along the drooping curve with slight natural splay
+        dummy.rotation.set(0.85 + t * 1.15, (g % 5 - 2) * 0.22, (g % 3 - 1) * 0.28);
+        const gScale = 0.85 + Math.sin(t * Math.PI) * 0.35;
+        dummy.scale.set(gScale, gScale, gScale);
+        dummy.updateMatrix();
+        normalMat.getNormalMatrix(dummy.matrix);
+
+        const baseV = g * vCount;
+        for (let i = 0; i < vCount; i++) {
+            v.fromBufferAttribute(srcPos, i).applyMatrix4(dummy.matrix);
+            n.fromBufferAttribute(srcNorm, i).applyMatrix3(normalMat).normalize();
+            const dst3 = (baseV + i) * 3;
+            const dst2 = (baseV + i) * 2;
+            positions[dst3] = v.x;
+            positions[dst3 + 1] = v.y;
+            positions[dst3 + 2] = v.z;
+            normals[dst3] = n.x;
+            normals[dst3 + 1] = n.y;
+            normals[dst3 + 2] = n.z;
+            uvs[dst2] = srcUv.getX(i);
+            uvs[dst2 + 1] = srcUv.getY(i);
+        }
+    }
+
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    return merged;
+}
+
 function createDetectFarmScene(THREE) {
     const scene = new THREE.Scene();
 
-    // Soft sky + ambient hemisphere lighting
-    const hemiLight = new THREE.HemisphereLight(0xf2fff4, 0x4b3b2b, 0.95);
-    hemiLight.position.set(0, 12, 0);
+    // Natural realistic daylight with rich contrast (avoids washed-out cartoonish look)
+    const hemiLight = new THREE.HemisphereLight(0xf5f9f2, 0x2c2219, 0.68);
+    hemiLight.position.set(0, 16, 0);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.15);
-    sunLight.position.set(6, 10, 6);
+    const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.18);
+    sunLight.position.set(8.5, 14.0, 7.5);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
-    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.bias = -0.0002;
     sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 30;
-    const d = 6;
+    sunLight.shadow.camera.far = 44;
+    const d = 11.5;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
     sunLight.shadow.camera.bottom = -d;
     scene.add(sunLight);
 
-    // Outer grass meadow slab
-    const grassGeo = new THREE.BoxGeometry(9.6, 0.35, 9.6);
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x5ca338, roughness: 0.92 });
-    const grassSlab = new THREE.Mesh(grassGeo, grassMat);
-    grassSlab.position.y = -0.35;
-    grassSlab.receiveShadow = true;
-    scene.add(grassSlab);
+    const fillLight = new THREE.DirectionalLight(0xeef5ea, 0.22);
+    fillLight.position.set(-9, 6, -8);
+    scene.add(fillLight);
 
-    // Wooden farm border frame
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.85 });
-    const frameBorder = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.32, 7.2), frameMat);
-    frameBorder.position.y = -0.06;
-    frameBorder.receiveShadow = true;
-    frameBorder.castShadow = true;
-    scene.add(frameBorder);
+    // Procedural textures for realistic Indian rice farm (soil, bamboo, solar, paddy blades)
+    const soilTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        ctx.fillStyle = '#4a2f1d';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 6500; i++) {
+            const x = Math.random() * s;
+            const y = Math.random() * s;
+            const shade = ['#331e11', '#5b3c27', '#6c4932', '#26160c', '#7a583f'][i % 5];
+            ctx.fillStyle = shade;
+            ctx.globalAlpha = 0.3 + Math.random() * 0.45;
+            ctx.beginPath();
+            ctx.arc(x, y, 0.7 + Math.random() * 2.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }, 256, 6);
 
-    // Dark rich soil bed
-    const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b3222, roughness: 0.96 });
-    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.28, 6.7), soilMat);
-    soilBed.position.y = -0.01;
+    const bambooTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        ctx.fillStyle = '#a48448';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 120; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#8c6d35' : '#bfa05e';
+            ctx.globalAlpha = 0.32;
+            ctx.fillRect((i / 120) * s, 0, 2, s);
+        }
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#6e5324';
+        for (let n = 1; n <= 3; n++) {
+            ctx.fillRect(0, (n / 4) * s, s, 4);
+        }
+        ctx.globalAlpha = 1;
+    }, 128, 1);
+
+    const solarTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        ctx.fillStyle = '#0f2d6b';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(186, 214, 255, 0.5)';
+        ctx.lineWidth = 2;
+        const cols = 6;
+        const rows = 4;
+        for (let c = 1; c < cols; c++) {
+            ctx.beginPath();
+            ctx.moveTo((c / cols) * s, 0);
+            ctx.lineTo((c / cols) * s, s);
+            ctx.stroke();
+        }
+        for (let r = 1; r < rows; r++) {
+            ctx.beginPath();
+            ctx.moveTo(0, (r / rows) * s);
+            ctx.lineTo(s, (r / rows) * s);
+            ctx.stroke();
+        }
+    }, 256, 1);
+
+    const leafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, s);
+        grad.addColorStop(0, '#092e17');
+        grad.addColorStop(0.5, '#0f4c26');
+        grad.addColorStop(1, '#196634');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+        // Subtle organic leaf texture & parallel veins
+        for (let i = 0; i < 240; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(6, 32, 16, 0.25)' : 'rgba(34, 115, 58, 0.18)';
+            ctx.fillRect(Math.random() * s, Math.random() * s, 2, 6 + Math.random() * 12);
+        }
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.16)';
+        ctx.lineWidth = 1.5;
+        for (let v = 1; v <= 4; v++) {
+            const x = (v / 5) * s;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, s);
+            ctx.stroke();
+        }
+    }, 128, 1);
+
+    const yellowLeafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, s);
+        grad.addColorStop(0, '#6b7c27');
+        grad.addColorStop(0.5, '#b8a828');
+        grad.addColorStop(1, '#e6cb45');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+    }, 128, 1);
+
+    const diseasedLeafTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, s);
+        grad.addColorStop(0, '#5a5022');
+        grad.addColorStop(0.55, '#9c6828');
+        grad.addColorStop(1, '#b84b2a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 16; i++) {
+            const x = s * (0.16 + Math.random() * 0.68);
+            const y = s * (0.15 + Math.random() * 0.75);
+            const rad = 3 + Math.random() * 7;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(82, 26, 14, 0.82)' : 'rgba(185, 28, 28, 0.62)';
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }, 128, 1);
+
+    const scanAlphaTex = createFarmCanvasTexture(THREE, (ctx, s) => {
+        const grad = ctx.createLinearGradient(0, 0, 0, s);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.55, '#999999');
+        grad.addColorStop(1, '#000000');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+    }, 128, 1);
+
+    const makeZoneTex = (r, g, b) => createFarmCanvasTexture(THREE, (ctx, s) => {
+        const c = s / 2;
+        const grad = ctx.createRadialGradient(c, c, s * 0.08, c, c, s * 0.48);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.58)`);
+        grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, 0.25)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+    }, 256, 1);
+
+    const redZoneTex = makeZoneTex(239, 68, 68);
+    const yellowZoneTex = makeZoneTex(234, 179, 8);
+
+    // Indian-style Earthen Bunds (Medh) around the bigger paddy farm (no green-dot outer disc)
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.62 });
+    const bundMat = new THREE.MeshStandardMaterial({
+        map: soilTex,
+        bumpMap: soilTex,
+        bumpScale: 0.06,
+        color: 0x9b7960,
+        roughness: 0.96
+    });
+    const bambooMat = new THREE.MeshStandardMaterial({
+        map: bambooTex,
+        roughness: 0.78
+    });
+
+    // Raised earthen bunds on all 4 sides of the bigger Indian khet (14.4 x 14.4)
+    [
+        [0, -7.0, 14.4, 0.62],
+        [0, 7.0, 14.4, 0.62],
+        [-7.0, 0, 0.62, 14.4],
+        [7.0, 0, 0.62, 14.4]
+    ].forEach(([bx, bz, bw, bd]) => {
+        const bund = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.38, bd), bundMat);
+        bund.position.set(bx, 0.02, bz);
+        bund.castShadow = true;
+        bund.receiveShadow = true;
+        scene.add(bund);
+    });
+
+    [[-7.0, -7.0], [7.0, -7.0], [-7.0, 7.0], [7.0, 7.0]].forEach(([px, pz]) => {
+        const bambooStake = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 1.15, 10), bambooMat);
+        bambooStake.position.set(px, 0.5, pz);
+        bambooStake.castShadow = true;
+        scene.add(bambooStake);
+    });
+
+    // Dark rich textured alluvial soil bed (no brown straps/ridges)
+    const soilMat = new THREE.MeshStandardMaterial({
+        map: soilTex,
+        bumpMap: soilTex,
+        bumpScale: 0.075,
+        roughness: 0.95
+    });
+    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.3, 13.5), soilMat);
+    soilBed.position.y = -0.02;
     soilBed.receiveShadow = true;
     scene.add(soilBed);
 
-    // Raised soil ridges (rows on left and right of center stick)
-    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x5b3d2a, roughness: 0.95 });
-    [-2.1, -1.05, 1.05, 2.1].forEach((xPos) => {
-        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 6.0), ridgeMat);
-        ridge.position.set(xPos, 0.14, 0);
-        ridge.receiveShadow = true;
-        ridge.castShadow = true;
-        scene.add(ridge);
+    // Subtle drip irrigation lines resting directly on the soil
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 });
+    const rowXs = [-5.5, -4.4, -3.3, -2.2, -1.1, 1.1, 2.2, 3.3, 4.4, 5.5];
+    rowXs.forEach((xPos) => {
+        const dripPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 12.6, 8), pipeMat);
+        dripPipe.rotation.x = Math.PI / 2;
+        dripPipe.position.set(xPos + 0.22, 0.145, 0);
+        scene.add(dripPipe);
     });
 
-    // Helper to build a stylized crop plant
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.7 });
-    const leafMatMain = new THREE.MeshStandardMaterial({ color: 0x38a169, roughness: 0.65, side: THREE.DoubleSide });
-    const leafMatLight = new THREE.MeshStandardMaterial({ color: 0x48bb78, roughness: 0.6, side: THREE.DoubleSide });
+    // Diseased Red Zone Area (severe blight) & Yellow Zone Area (early nutrient/water stress)
+    const redZoneCenter = { x: 4.1, z: 2.8 };
+    const yellowZoneCenter = { x: -4.1, z: -2.8 };
+
+    const redZonePatch = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.8, 3.8),
+        new THREE.MeshBasicMaterial({ map: redZoneTex, transparent: true, depthWrite: false })
+    );
+    redZonePatch.rotation.x = -Math.PI / 2;
+    redZonePatch.position.set(redZoneCenter.x, 0.145, redZoneCenter.z);
+    scene.add(redZonePatch);
+
+    const redZoneGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const redZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.62, 48), redZoneGlowMat);
+    redZoneRing.rotation.x = -Math.PI / 2;
+    redZoneRing.position.set(redZoneCenter.x, 0.15, redZoneCenter.z);
+    scene.add(redZoneRing);
+
+    const yellowZonePatch = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 3.6),
+        new THREE.MeshBasicMaterial({ map: yellowZoneTex, transparent: true, depthWrite: false })
+    );
+    yellowZonePatch.rotation.x = -Math.PI / 2;
+    yellowZonePatch.position.set(yellowZoneCenter.x, 0.145, yellowZoneCenter.z);
+    scene.add(yellowZonePatch);
+
+    const yellowZoneGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xeab308,
+        transparent: true,
+        opacity: 0.68,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const yellowZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.38, 1.52, 48), yellowZoneGlowMat);
+    yellowZoneRing.rotation.x = -Math.PI / 2;
+    yellowZoneRing.position.set(yellowZoneCenter.x, 0.15, yellowZoneCenter.z);
+    scene.add(yellowZoneRing);
+
+    // Realistic Indian Rice (Paddy / Dhan) clumps with arching blades & grain panicles
+    const leafMatMain = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        roughness: 0.72,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+    });
+    const leafMatWarm = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        color: 0xc8dccb,
+        roughness: 0.68,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+    });
+    const leafMatYellow = new THREE.MeshStandardMaterial({
+        map: yellowLeafTex,
+        roughness: 0.6,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+    });
+    const leafMatDiseased = new THREE.MeshStandardMaterial({
+        map: diseasedLeafTex,
+        roughness: 0.7,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+    });
+
+    const panicleMatHealthy = new THREE.MeshStandardMaterial({ color: 0xd4a93a, roughness: 0.76, metalness: 0.02 });
+    const panicleMatYellow = new THREE.MeshStandardMaterial({ color: 0xc29e32, roughness: 0.8, metalness: 0.02 });
+    const panicleMatRed = new THREE.MeshStandardMaterial({ color: 0x7a3e22, roughness: 0.86, metalness: 0.02 });
+
+    const riceBladeGeo = createRiceBladeGeometry(THREE, 1.48, 0.13);
+    const panicleGeo = createRicePanicleGeometry(THREE);
     const plants = [];
 
-    function makeCropPlant(x, z, scale = 1.0, phase = 0) {
+    function makeRiceClump(x, z, scale = 1.32, phase = 0, healthState = 'healthy') {
         const group = new THREE.Group();
-        group.position.set(x, 0.18, z);
+        group.position.set(x, 0.13, z);
 
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * scale, 0.05 * scale, 0.72 * scale, 8), stemMat);
-        stem.position.y = 0.36 * scale;
-        stem.castShadow = true;
-        group.add(stem);
+        // Dense fountain of 24 taller, fuller arching rice blades
+        const bladeCount = 24;
+        for (let i = 0; i < bladeCount; i++) {
+            let mat = i % 2 === 0 ? leafMatMain : leafMatWarm;
+            if (healthState === 'red') mat = leafMatDiseased;
+            else if (healthState === 'yellow') mat = leafMatYellow;
 
-        for (let i = 0; i < 5; i++) {
-            const leafGeo = new THREE.SphereGeometry(0.24 * scale, 10, 8);
-            leafGeo.scale(1.4, 0.18, 0.72);
-            const leaf = new THREE.Mesh(leafGeo, i % 2 === 0 ? leafMatMain : leafMatLight);
-            const angle = (i * Math.PI * 2) / 5 + phase;
-            const height = (0.28 + i * 0.09) * scale;
-            leaf.position.set(Math.cos(angle) * 0.22 * scale, height, Math.sin(angle) * 0.22 * scale);
-            leaf.rotation.y = -angle;
-            leaf.rotation.z = -0.35;
-            leaf.castShadow = true;
-            group.add(leaf);
+            const blade = new THREE.Mesh(riceBladeGeo, mat);
+            const angle = (i * Math.PI * 2) / bladeCount + phase + (Math.random() - 0.5) * 0.22;
+            const ringOffset = (i % 3) * 0.055 * scale;
+            const bScale = scale * (0.86 + (i % 4) * 0.11);
+            blade.scale.set(bScale, bScale, bScale);
+            blade.position.set(Math.cos(angle) * ringOffset, 0, Math.sin(angle) * ringOffset);
+            blade.rotation.order = 'YXZ';
+            blade.rotation.y = angle;
+            blade.rotation.x = (healthState === 'red' ? 0.52 : 0.26) + (i % 3) * 0.12;
+            blade.castShadow = true;
+            blade.receiveShadow = true;
+            group.add(blade);
+        }
+
+        // 3 taller rice stalks with realistic drooping golden grain panicles
+        const pMat = healthState === 'red' ? panicleMatRed : (healthState === 'yellow' ? panicleMatYellow : panicleMatHealthy);
+        for (let p = 0; p < 3; p++) {
+            const pAngle = (p * Math.PI * 2) / 3 + phase + 0.4;
+            const stalkPivot = new THREE.Group();
+            stalkPivot.rotation.y = pAngle;
+            stalkPivot.rotation.x = 0.24 + p * 0.05;
+
+            const stalk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.011 * scale, 0.018 * scale, 1.32 * scale, 5),
+                healthState === 'red' ? leafMatDiseased : leafMatMain
+            );
+            stalk.position.y = 0.66 * scale;
+            stalkPivot.add(stalk);
+
+            const panicle = new THREE.Mesh(panicleGeo, pMat);
+            panicle.position.set(0, 1.31 * scale, 0);
+            panicle.scale.set(scale, scale, scale);
+            panicle.castShadow = true;
+            stalkPivot.add(panicle);
+
+            group.add(stalkPivot);
         }
 
         scene.add(group);
         plants.push({ group, phase });
     }
 
-    const rowXs = [-2.1, -1.05, 1.05, 2.1];
-    const rowZs = [-2.2, -1.1, 0, 1.1, 2.2];
+    const rowZs = [-5.5, -4.4, -3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3, 4.4, 5.5];
     rowXs.forEach((x, xi) => {
         rowZs.forEach((z, zi) => {
-            makeCropPlant(x, z, 0.92 + ((xi + zi) % 3) * 0.11, xi * 0.8 + zi * 0.6);
+            if (Math.hypot(x, z) < 1.15) return; // Keep clear of center tower base
+            const distToRed = Math.hypot(x - redZoneCenter.x, z - redZoneCenter.z);
+            const distToYellow = Math.hypot(x - yellowZoneCenter.x, z - yellowZoneCenter.z);
+            let healthState = 'healthy';
+            if (distToRed < 1.95) healthState = 'red';
+            else if (distToYellow < 1.85) healthState = 'yellow';
+            makeRiceClump(x, z, 1.26 + ((xi + zi) % 3) * 0.14, xi * 0.8 + zi * 0.6, healthState);
         });
     });
 
-    // Center Stick + Camera Sensor Rig right in the middle (0, 0, 0)
-    const poleGroup = new THREE.Group();
-    poleGroup.position.set(0, 0.12, 0);
+    // Wireless ground soil moisture / NPK sensor stakes in healthy, yellow, and red zones
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.28, metalness: 0.78 });
+    function addFieldSoilStake(x, z, ledHex) {
+        const stakeGroup = new THREE.Group();
+        stakeGroup.position.set(x, 0.22, z);
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.72, 8), stickMat);
+        rod.position.y = 0.36;
+        rod.castShadow = true;
+        stakeGroup.add(rod);
 
-    // Base anchor pad in the middle of the farm
-    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75, metalness: 0.15 });
-    const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.18, 16), concreteMat);
-    basePad.position.y = 0.09;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.16), darkMetal);
+        cap.position.y = 0.74;
+        cap.castShadow = true;
+        stakeGroup.add(cap);
+
+        const led = new THREE.Mesh(
+            new THREE.SphereGeometry(0.028, 8, 8),
+            new THREE.MeshBasicMaterial({ color: ledHex })
+        );
+        led.position.set(0, 0.81, 0.04);
+        stakeGroup.add(led);
+        scene.add(stakeGroup);
+    }
+    addFieldSoilStake(2.0, -2.8, 0x22c55e);
+    addFieldSoilStake(yellowZoneCenter.x + 0.65, yellowZoneCenter.z + 0.55, 0xeab308);
+    addFieldSoilStake(redZoneCenter.x - 0.65, redZoneCenter.z - 0.55, 0xef4444);
+
+    // Enhanced Center Tower: Dual-Section Mast, Weather Station, Solar Array & Optical Leaf Cam
+    const poleGroup = new THREE.Group();
+    poleGroup.position.set(0, 0.14, 0);
+
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78, metalness: 0.12 });
+    const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.54, 0.2, 24), concreteMat);
+    basePad.position.y = 0.1;
     basePad.castShadow = true;
     basePad.receiveShadow = true;
     poleGroup.add(basePad);
 
-    // Vertical metallic stick / pole
-    const stickMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.72 });
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 3.15, 16), stickMat);
-    stick.position.y = 1.66;
-    stick.castShadow = true;
-    poleGroup.add(stick);
+    for (let b = 0; b < 4; b++) {
+        const ba = (b * Math.PI) / 2 + Math.PI / 4;
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 6), stickMat);
+        bolt.position.set(Math.cos(ba) * 0.3, 0.21, Math.sin(ba) * 0.3);
+        poleGroup.add(bolt);
+    }
 
-    // Soil probe box clamped lower on the stick + cable into soil
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
-    const iotBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.24), darkMetal);
-    iotBox.position.set(0.14, 0.88, 0);
+    // Lower thicker mast + upper telescoping mast
+    const lowerMast = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 1.8, 20), stickMat);
+    lowerMast.position.y = 1.0;
+    lowerMast.castShadow = true;
+    poleGroup.add(lowerMast);
+
+    const mastJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 20), darkMetal);
+    mastJoint.position.y = 1.9;
+    poleGroup.add(mastJoint);
+
+    const upperMast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 1.75, 20), stickMat);
+    upperMast.position.y = 2.78;
+    upperMast.castShadow = true;
+    poleGroup.add(upperMast);
+
+    // Weatherproof IoT Telemetry Cabinet + LoRa Antenna + Soil Probe Cable
+    const iotBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.44, 0.28), darkMetal);
+    iotBox.position.set(0.18, 1.05, 0);
     iotBox.castShadow = true;
     poleGroup.add(iotBox);
 
+    const boxLed = new THREE.Mesh(
+        new THREE.SphereGeometry(0.025, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    boxLed.position.set(0.375, 1.18, 0.08);
+    poleGroup.add(boxLed);
+
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.36, 8), darkMetal);
+    antenna.position.set(0.28, 1.44, -0.08);
+    poleGroup.add(antenna);
+
     const probeWire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.02, 0.85, 8),
+        new THREE.CylinderGeometry(0.022, 0.022, 0.98, 8),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
     );
-    probeWire.position.set(0.14, 0.42, 0.05);
+    probeWire.position.set(0.18, 0.48, 0.06);
     poleGroup.add(probeWire);
 
-    // Top mini solar cap on the stick
-    const solarFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.5), darkMetal);
-    solarFrame.position.set(0, 3.25, 0);
-    solarFrame.rotation.x = 0.24;
+    // Louvered Stevenson-Screen Temp/Humidity Sensor & Spinning Anemometer Cross-Arm
+    const weatherArm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 10), stickMat);
+    weatherArm.rotation.z = Math.PI / 2;
+    weatherArm.position.set(0, 2.15, 0);
+    poleGroup.add(weatherArm);
+
+    const shieldMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    for (let sIdx = 0; sIdx < 4; sIdx++) {
+        const louver = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.035, 16), shieldMat);
+        louver.position.set(-0.46, 2.22 + sIdx * 0.045, 0);
+        louver.castShadow = true;
+        poleGroup.add(louver);
+    }
+
+    const anemometer = new THREE.Group();
+    anemometer.position.set(0.48, 2.26, 0);
+    const windShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.22, 8), darkMetal);
+    windShaft.position.y = -0.06;
+    anemometer.add(windShaft);
+    for (let wIdx = 0; wIdx < 3; wIdx++) {
+        const wa = (wIdx * Math.PI * 2) / 3;
+        const wArm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), stickMat);
+        wArm.rotation.z = Math.PI / 2;
+        wArm.rotation.y = wa;
+        wArm.position.set(Math.cos(wa) * 0.08, 0.02, -Math.sin(wa) * 0.08);
+        anemometer.add(wArm);
+
+        const cup = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8, 0, Math.PI), darkMetal);
+        cup.position.set(Math.cos(wa) * 0.16, 0.02, -Math.sin(wa) * 0.16);
+        cup.rotation.y = wa;
+        anemometer.add(cup);
+    }
+    poleGroup.add(anemometer);
+
+    // Top Photovoltaic Solar Array
+    const solarFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.055, 0.64), darkMetal);
+    solarFrame.position.set(0, 3.68, 0);
+    solarFrame.rotation.x = 0.26;
     solarFrame.castShadow = true;
     poleGroup.add(solarFrame);
 
     const solarPanel = new THREE.Mesh(
-        new THREE.BoxGeometry(0.6, 0.02, 0.42),
-        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.4 })
+        new THREE.BoxGeometry(0.78, 0.02, 0.56),
+        new THREE.MeshStandardMaterial({ map: solarTex, roughness: 0.16, metalness: 0.58 })
     );
-    solarPanel.position.set(0, 3.28, 0);
-    solarPanel.rotation.x = 0.24;
+    solarPanel.position.set(0, 3.71, 0);
+    solarPanel.rotation.x = 0.26;
     poleGroup.add(solarPanel);
 
-    // Mounting collar & panning Camera Sensor Head near top-mid of stick
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 16), darkMetal);
-    collar.position.y = 2.48;
+    // Panning 360° Gimbal + Dual-Optics Optical & Multispectral Leaf Cam (extended for clear visibility)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 20), darkMetal);
+    collar.position.y = 3.0;
     poleGroup.add(collar);
 
     const camHeadPivot = new THREE.Group();
-    camHeadPivot.position.set(0, 2.48, 0);
+    camHeadPivot.position.set(0, 3.0, 0);
 
-    // Horizontal arm extending out from stick
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 10), stickMat);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.78, 12), stickMat);
     arm.rotation.z = Math.PI / 2;
-    arm.position.set(0.24, 0, 0);
+    arm.position.set(0.4, 0, 0);
     arm.castShadow = true;
     camHeadPivot.add(arm);
 
-    // Tilted optical camera sensor housing
     const camUnit = new THREE.Group();
-    camUnit.position.set(0.48, -0.02, 0);
-    camUnit.rotation.z = -0.58; // Angled downward toward crop leaves
+    camUnit.position.set(0.82, -0.02, 0);
+    camUnit.rotation.z = -0.52;
 
-    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.32), darkMetal);
+    const camBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.42), darkMetal);
     camBody.castShadow = true;
     camUnit.add(camBody);
 
+    // Branded top plate texture for camera hood (PWA icon + AgriSense AI)
+    const hoodCanvas = document.createElement('canvas');
+    hoodCanvas.width = 512;
+    hoodCanvas.height = 360;
+    const hoodCtx = hoodCanvas.getContext('2d');
+    const hoodTex = new THREE.CanvasTexture(hoodCanvas);
+    if (THREE.SRGBColorSpace) hoodTex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) hoodTex.encoding = THREE.sRGBEncoding;
+
+    const drawHoodBranding = (iconImg) => {
+        const w = hoodCanvas.width;
+        const h = hoodCanvas.height;
+        hoodCtx.clearRect(0, 0, w, h);
+        hoodCtx.fillStyle = '#f8fafc';
+        hoodCtx.fillRect(0, 0, w, h);
+
+        // Subtle green accent trim along the front lens edge (+x)
+        hoodCtx.fillStyle = '#166534';
+        hoodCtx.fillRect(w - 18, 0, 18, h);
+
+        hoodCtx.save();
+        hoodCtx.translate(w * 0.48, h * 0.5);
+        hoodCtx.rotate(-Math.PI / 2);
+
+        if (iconImg) {
+            const iconSize = 156;
+            hoodCtx.drawImage(iconImg, -iconSize / 2, -145, iconSize, iconSize);
+        }
+
+        hoodCtx.fillStyle = '#14532d';
+        hoodCtx.font = '800 44px system-ui, -apple-system, Segoe UI, sans-serif';
+        hoodCtx.textAlign = 'center';
+        hoodCtx.textBaseline = 'middle';
+        hoodCtx.fillText('AgriSense AI', 0, 68);
+
+        hoodCtx.fillStyle = '#16a34a';
+        hoodCtx.font = '700 22px system-ui, -apple-system, Segoe UI, sans-serif';
+        hoodCtx.fillText('SMART LEAF CAM', 0, 114);
+        hoodCtx.restore();
+        hoodTex.needsUpdate = true;
+    };
+
+    drawHoodBranding(null);
+    const pwaIconImg = new Image();
+    pwaIconImg.onload = () => drawHoodBranding(pwaIconImg);
+    pwaIconImg.src = 'assets/icons/agrisense-ai-192.png';
+
+    const hoodBrandMat = new THREE.MeshStandardMaterial({
+        map: hoodTex,
+        roughness: 0.35,
+        metalness: 0.05
+    });
     const hood = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, 0.06, 0.36),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+        new THREE.BoxGeometry(0.68, 0.065, 0.46),
+        [shieldMat, shieldMat, hoodBrandMat, shieldMat, shieldMat, shieldMat]
     );
-    hood.position.set(0.02, 0.16, 0);
+    hood.position.set(0.03, 0.19, 0);
+    hood.castShadow = true;
     camUnit.add(hood);
 
-    // Camera lens barrel + dark glass optics
-    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.14, 18), stickMat);
+    // Main optical lens + secondary multispectral lens
+    const lensRing = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.18, 22), stickMat);
     lensRing.rotation.z = Math.PI / 2;
-    lensRing.position.set(0.26, 0, 0);
+    lensRing.position.set(0.34, 0.01, -0.06);
     camUnit.add(lensRing);
 
     const lensGlass = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.16, 18),
-        new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.1, metalness: 0.9 })
+        new THREE.CylinderGeometry(0.1, 0.1, 0.2, 22),
+        new THREE.MeshStandardMaterial({ color: 0x061024, roughness: 0.05, metalness: 0.95 })
     );
     lensGlass.rotation.z = Math.PI / 2;
-    lensGlass.position.set(0.27, 0, 0);
+    lensGlass.position.set(0.35, 0.01, -0.06);
     camUnit.add(lensGlass);
 
-    // Glowing active LED indicator on camera sensor
+    const irLens = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.14, 16), stickMat);
+    irLens.rotation.z = Math.PI / 2;
+    irLens.position.set(0.33, -0.05, 0.12);
+    camUnit.add(irLens);
+
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), ledMat);
-    statusLed.position.set(0.23, 0.1, 0.1);
+    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), ledMat);
+    statusLed.position.set(0.3, 0.12, 0.14);
     camUnit.add(statusLed);
 
     // Onboard ESP32-CAM White Flash Emitter + Point Light (syncs with Flash ON / OFF)
     const flashBulbMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
     const flashBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 14), flashBulbMat);
     flashBulb.rotation.z = Math.PI / 2;
-    flashBulb.position.set(0.24, -0.08, -0.09);
+    flashBulb.position.set(0.28, -0.09, -0.1);
     camUnit.add(flashBulb);
 
-    const flashLight = new THREE.PointLight(0xfffbeb, 0, 7.5);
-    flashLight.position.set(0.35, -0.08, -0.09);
+    const flashLight = new THREE.PointLight(0xfffbeb, 0, 9.0);
+    flashLight.position.set(0.4, -0.09, -0.1);
     camUnit.add(flashLight);
 
-    // Translucent scanning cone projecting from the camera lens down onto crops
-    const scanConeGeo = new THREE.ConeGeometry(0.95, 2.35, 24, 1, true);
+    // Wide soft-gradient scanning beam (narrow apex at lens, wide flood over crops)
+    const scanConeGeo = new THREE.ConeGeometry(2.45, 4.6, 36, 1, true);
     const scanConeMat = new THREE.MeshBasicMaterial({
-        color: 0x22c55e,
+        color: 0x34d399,
+        alphaMap: scanAlphaTex,
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.2,
         side: THREE.DoubleSide,
         depthWrite: false
     });
     const scanCone = new THREE.Mesh(scanConeGeo, scanConeMat);
-    scanCone.rotation.z = -Math.PI / 2;
-    scanCone.position.set(1.45, 0, 0);
+    scanCone.rotation.z = Math.PI / 2;
+    scanCone.position.set(2.65, 0, 0);
     camUnit.add(scanCone);
 
     camHeadPivot.add(camUnit);
     poleGroup.add(camHeadPivot);
     scene.add(poleGroup);
 
+    // Subtle drifting sunlit pollen motes
+    const moteCount = 36;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let m = 0; m < moteCount; m++) {
+        motePos[m * 3] = (Math.random() - 0.5) * 10.5;
+        motePos[m * 3 + 1] = 0.6 + Math.random() * 3.4;
+        motePos[m * 3 + 2] = (Math.random() - 0.5) * 10.5;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+        color: 0xfef08a,
+        size: 0.065,
+        transparent: true,
+        opacity: 0.65
+    });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
+
     DetectFarm3D.camHeadPivot = camHeadPivot;
     DetectFarm3D.scanConeMat = scanConeMat;
     DetectFarm3D.ledMat = ledMat;
     DetectFarm3D.flashBulbMat = flashBulbMat;
     DetectFarm3D.flashLight = flashLight;
+    DetectFarm3D.anemometer = anemometer;
+    DetectFarm3D.redZoneRing = redZoneRing;
+    DetectFarm3D.redZoneGlowMat = redZoneGlowMat;
+    DetectFarm3D.redZoneAngle = Math.atan2(-redZoneCenter.z, redZoneCenter.x);
+    DetectFarm3D.yellowZoneRing = yellowZoneRing;
+    DetectFarm3D.yellowZoneGlowMat = yellowZoneGlowMat;
+    DetectFarm3D.yellowZoneAngle = Math.atan2(-yellowZoneCenter.z, yellowZoneCenter.x);
     DetectFarm3D.plants = plants;
+    DetectFarm3D.motes = motes;
 
     return scene;
 }
@@ -5863,35 +6399,121 @@ function updateDetectFarmCamera() {
     DetectFarm3D.camera.lookAt(0, lookY, 0);
 }
 
+function unlockDetectFarmAudio() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!DetectFarm3D.audioCtx) {
+            DetectFarm3D.audioCtx = new AudioCtx();
+        }
+        if (DetectFarm3D.audioCtx.state === 'suspended') {
+            DetectFarm3D.audioCtx.resume().catch(() => {});
+        }
+    } catch (_) {}
+}
+
+function playDetectZoneBeep(zone) {
+    try {
+        const ctx = DetectFarm3D.audioCtx;
+        if (!ctx || ctx.state !== 'running') return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(zone === 'red' ? 880 : 620, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(zone === 'red' ? 0.065 : 0.05, ctx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.13);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+    } catch (_) {}
+}
+
 function animateDetectFarm3D() {
     if (!DetectFarm3D.running || !DetectFarm3D.renderer || !DetectFarm3D.scene || !DetectFarm3D.camera) {
         DetectFarm3D.rafId = null;
         return;
     }
 
-    const now = performance.now() * 0.001;
-    const isSweeping = performance.now() < DetectFarm3D.sweepBoostUntil;
+    const nowMs = performance.now();
+    const now = nowMs * 0.001;
+    const dt = DetectFarm3D.lastAnimMs ? Math.min(0.1, (nowMs - DetectFarm3D.lastAnimMs) * 0.001) : 0.016;
+    DetectFarm3D.lastAnimMs = nowMs;
+    const isSweeping = nowMs < DetectFarm3D.sweepBoostUntil;
 
-    // Pan camera sensor stick head gently across the farm rows
+    // Pan camera 360° across the farm; pause 2s & beep when facing red or yellow zone
+    let scanningZone = 'healthy';
     if (DetectFarm3D.camHeadPivot) {
-        const panSpeed = isSweeping ? 2.4 : 0.7;
-        DetectFarm3D.camHeadPivot.rotation.y = Math.sin(now * panSpeed) * (isSweeping ? 1.55 : 1.05);
+        if (nowMs >= DetectFarm3D.camPauseUntil) {
+            const panSpeed = isSweeping ? 1.85 : 0.72;
+            DetectFarm3D.camYaw = (DetectFarm3D.camYaw + dt * panSpeed) % (Math.PI * 2);
+
+            const redDiff = Math.abs(Math.atan2(Math.sin(DetectFarm3D.camYaw - DetectFarm3D.redZoneAngle), Math.cos(DetectFarm3D.camYaw - DetectFarm3D.redZoneAngle)));
+            const yellowDiff = Math.abs(Math.atan2(Math.sin(DetectFarm3D.camYaw - DetectFarm3D.yellowZoneAngle), Math.cos(DetectFarm3D.camYaw - DetectFarm3D.yellowZoneAngle)));
+
+            if (redDiff < 0.12 && DetectFarm3D.lastPausedZone !== 'red') {
+                DetectFarm3D.camYaw = DetectFarm3D.redZoneAngle;
+                DetectFarm3D.camPauseUntil = nowMs + 2000;
+                DetectFarm3D.lastPausedZone = 'red';
+                playDetectZoneBeep('red');
+            } else if (yellowDiff < 0.12 && DetectFarm3D.lastPausedZone !== 'yellow') {
+                DetectFarm3D.camYaw = DetectFarm3D.yellowZoneAngle;
+                DetectFarm3D.camPauseUntil = nowMs + 2000;
+                DetectFarm3D.lastPausedZone = 'yellow';
+                playDetectZoneBeep('yellow');
+            } else if (redDiff > 0.35 && yellowDiff > 0.35) {
+                DetectFarm3D.lastPausedZone = null;
+            }
+        }
+
+        const yaw = DetectFarm3D.camYaw;
+        DetectFarm3D.camHeadPivot.rotation.y = yaw;
+        const redDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.redZoneAngle), Math.cos(yaw - DetectFarm3D.redZoneAngle)));
+        const yellowDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
+        if (redDiffNow < 0.45) scanningZone = 'red';
+        else if (yellowDiffNow < 0.45) scanningZone = 'yellow';
     }
 
-    // Pulse scan cone, status LED & ESP32-CAM 3D flash light
+    // Pulse scan cone, status LED & ESP32-CAM 3D flash light (red=diseased, amber=stressed, yellow=flash, green=healthy)
     if (DetectFarm3D.scanConeMat) {
-        if (DetectFarm3D.flashOn) {
+        if (scanningZone !== 'healthy') {
+            DetectFarm3D.scanConeMat.color.setHex(scanningZone === 'red' ? 0xef4444 : 0xf59e0b);
+            DetectFarm3D.scanConeMat.opacity = 0.28 + 0.08 * Math.sin(now * 10);
+        } else if (DetectFarm3D.flashOn) {
             DetectFarm3D.scanConeMat.color.setHex(0xfef08a);
-            DetectFarm3D.scanConeMat.opacity = 0.28 + 0.04 * Math.sin(now * 4);
+            DetectFarm3D.scanConeMat.opacity = 0.26 + 0.04 * Math.sin(now * 4);
         } else {
-            DetectFarm3D.scanConeMat.color.setHex(0x22c55e);
+            DetectFarm3D.scanConeMat.color.setHex(0x34d399);
             DetectFarm3D.scanConeMat.opacity = isSweeping
-                ? 0.24 + 0.08 * Math.sin(now * 8)
-                : 0.11 + 0.04 * Math.sin(now * 2.8);
+                ? 0.24 + 0.07 * Math.sin(now * 8)
+                : 0.14 + 0.04 * Math.sin(now * 2.8);
         }
     }
     if (DetectFarm3D.ledMat) {
-        DetectFarm3D.ledMat.color.setHex(isSweeping ? 0x38bdf8 : 0x22c55e);
+        const ledHex = scanningZone === 'red' ? 0xef4444 : (scanningZone === 'yellow' ? 0xeab308 : (isSweeping ? 0x38bdf8 : 0x22c55e));
+        DetectFarm3D.ledMat.color.setHex(ledHex);
+    }
+
+    // Pulse red diseased & yellow stressed ground zone rings
+    if (DetectFarm3D.redZoneRing && DetectFarm3D.redZoneGlowMat) {
+        const pulse = 1 + 0.05 * Math.sin(now * 3.4);
+        DetectFarm3D.redZoneRing.scale.set(pulse, pulse, 1);
+        DetectFarm3D.redZoneGlowMat.opacity = scanningZone === 'red'
+            ? 0.75 + 0.22 * Math.sin(now * 8)
+            : 0.42 + 0.18 * Math.sin(now * 3.4);
+    }
+    if (DetectFarm3D.yellowZoneRing && DetectFarm3D.yellowZoneGlowMat) {
+        const yPulse = 1 + 0.045 * Math.sin(now * 3.0 + 1.2);
+        DetectFarm3D.yellowZoneRing.scale.set(yPulse, yPulse, 1);
+        DetectFarm3D.yellowZoneGlowMat.opacity = scanningZone === 'yellow'
+            ? 0.72 + 0.2 * Math.sin(now * 8)
+            : 0.38 + 0.16 * Math.sin(now * 3.0 + 1.2);
+    }
+
+    // Spin weather anemometer in the breeze
+    if (DetectFarm3D.anemometer) {
+        DetectFarm3D.anemometer.rotation.y = now * 3.2;
     }
     if (DetectFarm3D.flashBulbMat) {
         DetectFarm3D.flashBulbMat.color.setHex(DetectFarm3D.flashOn ? 0xfffbeb : 0x64748b);
@@ -5905,6 +6527,11 @@ function animateDetectFarm3D() {
         const item = DetectFarm3D.plants[i];
         item.group.rotation.z = Math.sin(now * 1.6 + item.phase) * 0.04;
         item.group.rotation.x = Math.cos(now * 1.2 + item.phase) * 0.025;
+    }
+
+    if (DetectFarm3D.motes) {
+        DetectFarm3D.motes.rotation.y = now * 0.05;
+        DetectFarm3D.motes.position.y = Math.sin(now * 0.8) * 0.08;
     }
 
     updateDetectFarmCamera();
@@ -5943,14 +6570,19 @@ function initDetectFarm3D() {
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            if (THREE.ACESFilmicToneMapping !== undefined) {
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 0.95;
+            }
 
             const camera = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
             DetectFarm3D.renderer = renderer;
             DetectFarm3D.camera = camera;
             DetectFarm3D.scene = createDetectFarmScene(THREE);
 
-            // Pointer orbit & wheel zoom
+            // Pointer orbit & wheel zoom + unlock audio on first user interaction
             wrap.addEventListener('pointerdown', (e) => {
+                unlockDetectFarmAudio();
                 DetectFarm3D.orbit.dragging = true;
                 DetectFarm3D.orbit.lastX = e.clientX;
                 DetectFarm3D.orbit.lastY = e.clientY;
@@ -5970,7 +6602,7 @@ function initDetectFarm3D() {
             wrap.addEventListener('pointercancel', endDrag);
             wrap.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                DetectFarm3D.orbit.targetRadius = Math.max(5.5, Math.min(14, DetectFarm3D.orbit.targetRadius + e.deltaY * 0.005));
+                DetectFarm3D.orbit.targetRadius = Math.max(6.5, Math.min(24, DetectFarm3D.orbit.targetRadius + e.deltaY * 0.007));
             }, { passive: false });
 
             DetectFarm3D.initialized = true;
@@ -5983,6 +6615,7 @@ function initDetectFarm3D() {
     }
 
     resizeDetectFarm3D();
+    unlockDetectFarmAudio();
     if (!DetectFarm3D.running) {
         DetectFarm3D.running = true;
         animateDetectFarm3D();
@@ -6064,13 +6697,15 @@ async function setEsp32CamFlash(enabled) {
 }
 
 function triggerDetectCamSweep() {
+    unlockDetectFarmAudio();
+    DetectFarm3D.camPauseUntil = 0;
     DetectFarm3D.sweepBoostUntil = performance.now() + 3500;
 }
 
 function resetDetectFarmView() {
-    DetectFarm3D.orbit.targetTheta = 0.72;
-    DetectFarm3D.orbit.targetPhi = 0.96;
-    DetectFarm3D.orbit.targetRadius = 9.2;
+    DetectFarm3D.orbit.targetTheta = 0.74;
+    DetectFarm3D.orbit.targetPhi = 1.04;
+    DetectFarm3D.orbit.targetRadius = 19.2;
 }
 
 window.addEventListener('resize', () => {
