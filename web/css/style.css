@@ -7879,8 +7879,8 @@ body.mobile-home-fixed .farm-footer,
         cursor: grab;
         user-select: none;
         overflow: hidden;
-        -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 74%, rgba(0, 0, 0, 0.7) 88%, transparent 100%);
-        mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 74%, rgba(0, 0, 0, 0.7) 88%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 98%);
+        mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 98%);
     }
 
     .detect-farm-canvas-wrap:active {
