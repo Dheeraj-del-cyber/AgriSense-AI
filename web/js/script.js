@@ -5615,6 +5615,8 @@ const DetectFarm3D = {
     camYaw: 0,
     camPauseUntil: 0,
     lastPausedZone: null,
+    redZoneDwellStart: null,
+    redZoneAlertTimer: null,
     lastAnimMs: 0,
     audioCtx: null,
     orbit: {
@@ -6590,6 +6592,42 @@ function playDetectZoneBeep(zone) {
     } catch (_) {}
 }
 
+function dismissDetectRedZoneAlert() {
+    const alertEl = document.getElementById('fieldAlertNotification');
+    if (!alertEl) return;
+    alertEl.classList.remove('is-visible');
+    window.setTimeout(() => {
+        alertEl.hidden = true;
+    }, 180);
+}
+
+function showDetectRedZoneAlert(locationLabel = 'North-East field zone') {
+    const alertEl = document.getElementById('fieldAlertNotification');
+    const messageEl = document.getElementById('fieldAlertMessage');
+    if (!alertEl) return;
+
+    if (messageEl) {
+        messageEl.textContent = `${locationLabel} is expected to contain diseased crops. Check it out quickly.`;
+    }
+
+    alertEl.hidden = false;
+    requestAnimationFrame(() => alertEl.classList.add('is-visible'));
+
+    if (DetectFarm3D.redZoneAlertTimer) {
+        window.clearTimeout(DetectFarm3D.redZoneAlertTimer);
+    }
+    DetectFarm3D.redZoneAlertTimer = window.setTimeout(dismissDetectRedZoneAlert, 2000);
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+            new Notification('AgriSense disease alert', {
+                body: `${locationLabel} is expected to contain diseased crops. Check it out quickly.`,
+                icon: 'assets/icons/agrisense-ai-192.png'
+            });
+        } catch (_) {}
+    }
+}
+
 function animateDetectFarm3D() {
     if (!DetectFarm3D.running || !DetectFarm3D.renderer || !DetectFarm3D.scene || !DetectFarm3D.camera) {
         DetectFarm3D.rafId = null;
@@ -6621,6 +6659,7 @@ function animateDetectFarm3D() {
                 DetectFarm3D.camPauseUntil = nowMs + 2000;
                 DetectFarm3D.lastPausedZone = 'red';
                 playDetectZoneBeep('red');
+                showDetectRedZoneAlert('North-East field zone');
             } else if (yellowDiff < 0.12 && DetectFarm3D.lastPausedZone !== 'yellow') {
                 DetectFarm3D.camYaw = DetectFarm3D.yellowZoneAngle;
                 DetectFarm3D.camPauseUntil = nowMs + 2000;
@@ -6645,6 +6684,26 @@ function animateDetectFarm3D() {
         const yellowDiffNow = Math.abs(Math.atan2(Math.sin(yaw - DetectFarm3D.yellowZoneAngle), Math.cos(yaw - DetectFarm3D.yellowZoneAngle)));
         if (redDiffNow < 0.45) scanningZone = 'red';
         else if (yellowDiffNow < 0.45) scanningZone = 'yellow';
+
+        if (redDiffNow < 0.45) {
+            if (DetectFarm3D.redZoneDwellStart === null) {
+                DetectFarm3D.redZoneDwellStart = nowMs;
+            }
+            if (
+                DetectFarm3D.servoMode === 'manual' &&
+                nowMs - DetectFarm3D.redZoneDwellStart >= 2000 &&
+                DetectFarm3D.lastPausedZone !== 'red'
+            ) {
+                DetectFarm3D.lastPausedZone = 'red';
+                playDetectZoneBeep('red');
+                showDetectRedZoneAlert('North-East field zone');
+            }
+        } else {
+            DetectFarm3D.redZoneDwellStart = null;
+            if (DetectFarm3D.lastPausedZone === 'red' && redDiffNow > 0.35) {
+                DetectFarm3D.lastPausedZone = null;
+            }
+        }
     }
 
     // Pulse scan cone, status LED & ESP32-CAM 3D flash light (red=diseased, amber=stressed, yellow=flash, green=healthy)
@@ -6818,6 +6877,11 @@ function initDetectFarm3D() {
 
 function stopDetectFarm3D() {
     DetectFarm3D.running = false;
+    DetectFarm3D.redZoneDwellStart = null;
+    DetectFarm3D.lastPausedZone = null;
+    if (typeof dismissDetectRedZoneAlert === 'function') {
+        dismissDetectRedZoneAlert();
+    }
     if (DetectFarm3D.rafId !== null) {
         cancelAnimationFrame(DetectFarm3D.rafId);
         DetectFarm3D.rafId = null;
@@ -6949,6 +7013,7 @@ async function setEsp32ServoMode(mode) {
     if (nextMode === 'auto') {
         DetectFarm3D.camPauseUntil = 0;
         DetectFarm3D.lastPausedZone = null;
+        DetectFarm3D.redZoneDwellStart = null;
     }
     updateEsp32ServoUI(nextMode, DetectFarm3D.servoAngle, DetectFarm3D.servoOnline);
     try {
@@ -7019,6 +7084,7 @@ function triggerDetectCamSweep() {
     unlockDetectFarmAudio();
     DetectFarm3D.camPauseUntil = 0;
     DetectFarm3D.lastPausedZone = null;
+    DetectFarm3D.redZoneDwellStart = null;
     DetectFarm3D.sweepBoostUntil = performance.now() + 3500;
     if (DetectFarm3D.servoMode !== 'auto') {
         setEsp32ServoMode('auto');
